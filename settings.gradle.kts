@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "audio-player"
 
 include(":app")
+include(":domain")
