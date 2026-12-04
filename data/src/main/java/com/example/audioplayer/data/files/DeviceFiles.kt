@@ -67,7 +67,7 @@ class DeviceFiles @Inject constructor(
             if (!visited.add(folder)) continue
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, folder)
             // A folder that cannot be listed is skipped; the others are still imported.
-            runCatching {
+            try {
                 resolver.query(children, columns, null, null, null)?.use { cursor ->
                     while (cursor.moveToNext()) {
                         val id = cursor.getString(0)
@@ -79,6 +79,8 @@ class DeviceFiles @Inject constructor(
                         }
                     }
                 }
+            } catch (e: RuntimeException) {
+                // Skipped, as described above.
             }
         }
         return found

@@ -1,23 +1,28 @@
 package com.example.audioplayer.data.library
 
+import android.net.Uri
 import com.example.audioplayer.data.db.CategoryDao
 import com.example.audioplayer.data.db.CategoryEntity
 import com.example.audioplayer.data.db.TrackDao
 import com.example.audioplayer.data.db.TrackEntity
+import com.example.audioplayer.data.files.DeviceFiles
 import com.example.audioplayer.domain.Category
 import com.example.audioplayer.domain.CategoryFilter
 import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.Track
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** [LibraryRepository] stored in the Room database. */
 @Singleton
 class RoomLibraryRepository @Inject constructor(
     private val trackDao: TrackDao,
     private val categoryDao: CategoryDao,
+    private val files: DeviceFiles,
 ) : LibraryRepository {
 
     override fun observeTracks(filter: CategoryFilter): Flow<List<Track>> =
@@ -33,22 +38,33 @@ class RoomLibraryRepository @Inject constructor(
     override suspend fun getTracks(ids: List<Long>): List<Track> =
         ids.chunked(MAX_QUERY_IDS).flatMap { trackDao.get(it) }.map { it.toTrack() }
 
-    override suspend fun import(uris: List<String>) {
-        uris.forEach { uri ->
-            trackDao.addOrRelink(
-                TrackEntity(
-                    uri = uri,
-                    fileName = uri.substringAfterLast('/'), // real names and sizes come next
-                    sizeBytes = null,
-                    title = uri.substringAfterLast('/'), // real titles come in step 8
-                    durationMs = 0,
-                ),
-            )
+    override suspend fun import(uris: List<String>) = withContext(Dispatchers.IO) {
+        uris.map(Uri::parse)
+            .filter { files.keepReadAccess(it) }
+            .forEach { add(it) }
+    }
+
+    // Access to the folder covers every file in it.
+    override suspend fun importFolder(treeUri: String) = withContext(Dispatchers.IO) {
+        val folder = Uri.parse(treeUri)
+        if (files.keepReadAccess(folder)) {
+            files.audioFilesIn(folder).forEach { add(it) }
         }
     }
 
-    override suspend fun importFolder(treeUri: String): Unit =
-        throw UnsupportedOperationException("Folder import arrives in step 8")
+    // Tracks are stored one at a time, so a large import shows up as it goes.
+    private suspend fun add(uri: Uri) {
+        val file = files.read(uri) ?: return
+        trackDao.addOrRelink(
+            TrackEntity(
+                uri = file.uri,
+                fileName = file.fileName,
+                sizeBytes = file.sizeBytes,
+                title = file.title,
+                durationMs = file.durationMs,
+            ),
+        )
+    }
 
     override suspend fun createCategory(name: String) {
         categoryDao.insert(CategoryEntity(name = name))

@@ -10,7 +10,10 @@ interface LibraryRepository {
     /** Returns the tracks that exist among [ids], in no guaranteed order. */
     suspend fun getTracks(ids: List<Long>): List<Track>
 
-    /** Adds the files at [uris]. A URI that is already in the library is not added again. */
+    /**
+     * Adds the files at [uris] and keeps access to them. A file that is already in the library, by
+     * URI or by name and size, is not added again. A file that cannot be read is skipped.
+     */
     suspend fun import(uris: List<String>)
 
     /** Adds the audio files in the folder at [treeUri], including its subfolders. */
