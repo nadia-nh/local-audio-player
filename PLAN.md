@@ -116,7 +116,7 @@ erDiagram
   - Done when: tapping a track plays it and queues the visible list.
 - [x] **10. Category management.** Create, rename, delete; long-press a track to assign categories or remove it.
   - Done when: the filtered list updates without a manual refresh.
-- [ ] **11. Player UI.** Mini player plus full controls: seek bar, ±30 s, play/pause, stop, loop.
+- [x] **11. Player UI.** Mini player plus full controls: seek bar, ±30 s, play/pause, stop, loop.
   - Done when: rotation and reopening from the notification show the correct state.
 - [ ] **12. Resume.** Save position every 5 s and on pause or seek; add `MediaButtonReceiver` with `onPlaybackResumption`.
   - Done when: after force-closing, a track resumes within 5 s of where it was.
