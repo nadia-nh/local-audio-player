@@ -1,6 +1,6 @@
 package com.example.audioplayer.data.di
 
-import com.example.audioplayer.data.library.InMemoryLibraryRepository
+import com.example.audioplayer.data.library.RoomLibraryRepository
 import com.example.audioplayer.data.playback.Media3PlaybackController
 import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.PlaybackController
@@ -13,7 +13,7 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 interface DataModule {
     @Binds
-    fun libraryRepository(implementation: InMemoryLibraryRepository): LibraryRepository
+    fun libraryRepository(implementation: RoomLibraryRepository): LibraryRepository
 
     @Binds
     fun playbackController(implementation: Media3PlaybackController): PlaybackController
