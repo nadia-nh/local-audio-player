@@ -201,6 +201,24 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun seekingAndSkippingMoveThePosition() = runTest {
+        library.import(listOf("content://a"))
+        val a = library.observeTracks(CategoryFilter.All).first().single()
+        player.play(listOf(a.copy(durationMs = 100_000)), startIndex = 0)
+        val viewModel = observedViewModel()
+        fun position() = viewModel.uiState.value.playback.positionMs
+
+        viewModel.onAction(LibraryAction.Seek(50_000))
+        assertEquals(50_000L, position())
+
+        viewModel.onAction(LibraryAction.SkipForward)
+        assertEquals(80_000L, position())
+
+        viewModel.onAction(LibraryAction.SkipBack)
+        assertEquals(50_000L, position())
+    }
+
+    @Test
     fun playbackActionsReachThePlayer() = runTest {
         fillLibrary()
         val viewModel = observedViewModel()
