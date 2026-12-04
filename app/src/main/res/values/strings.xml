@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">Audio Player</string>
+    <string name="import_button">Import</string>
+    <string name="import_files">Import files</string>
+    <string name="import_folder">Import folder</string>
+    <string name="filter_all">All</string>
+    <string name="filter_uncategorized">Uncategorized</string>
+    <string name="empty_library">No tracks yet</string>
+    <string name="empty_filter">No tracks here</string>
 </resources>

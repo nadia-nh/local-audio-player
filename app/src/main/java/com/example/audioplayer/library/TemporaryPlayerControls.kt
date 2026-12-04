@@ -1,6 +1,5 @@
 package com.example.audioplayer.library
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,5 +58,3 @@ fun TemporaryPlayerControls(playback: PlaybackState, onAction: (LibraryAction) -
         }
     }
 }
-
-fun formatTime(ms: Long): String = DateUtils.formatElapsedTime(ms / 1000)
