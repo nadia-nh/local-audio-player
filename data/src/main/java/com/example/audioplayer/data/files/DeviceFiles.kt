@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -54,6 +56,38 @@ class DeviceFiles @Inject constructor(
         )
     }
 
+    /** The audio files in the picked folder [treeUri], including its subfolders. */
+    fun audioFilesIn(treeUri: Uri): List<Uri> {
+        val found = mutableListOf<Uri>()
+        val folders = ArrayDeque(listOf(DocumentsContract.getTreeDocumentId(treeUri)))
+        val visited = mutableSetOf<String>()
+        val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_MIME_TYPE)
+        while (folders.isNotEmpty()) {
+            val folder = folders.removeFirst()
+            if (!visited.add(folder)) continue
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, folder)
+            // A folder that cannot be listed is skipped; the others are still imported.
+            runCatching {
+                resolver.query(children, columns, null, null, null)?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0)
+                        val type = cursor.getString(1).orEmpty()
+                        if (type == Document.MIME_TYPE_DIR) {
+                            folders.add(id)
+                        } else if (isAudio(type)) {
+                            found.add(DocumentsContract.buildDocumentUriUsingTree(treeUri, id))
+                        }
+                    }
+                }
+            }
+        }
+        return found
+    }
+
+    // Playlists are listed under audio/ too, but are not audio.
+    private fun isAudio(type: String) =
+        (type.startsWith("audio/") && type !in PLAYLIST_TYPES) || type == "application/ogg"
+
     private fun nameAndSize(uri: Uri): Pair<String, Long?>? {
         val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
         return resolver.query(uri, columns, null, null, null)?.use { cursor ->
@@ -61,5 +95,9 @@ class DeviceFiles @Inject constructor(
             val name = cursor.getString(0) ?: return@use null
             name to if (cursor.isNull(1)) null else cursor.getLong(1)
         }
+    }
+
+    private companion object {
+        val PLAYLIST_TYPES = setOf("audio/x-mpegurl", "audio/mpegurl", "audio/x-scpls")
     }
 }
