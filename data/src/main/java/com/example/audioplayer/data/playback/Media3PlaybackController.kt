@@ -14,6 +14,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -34,7 +35,10 @@ class Media3PlaybackController @Inject constructor(
     private val _state = MutableStateFlow(PlaybackState())
     override val state = _state.asStateFlow()
 
-    private val controller = scope.async {
+    // stop() releases the connection so the session can end; the next command makes a new one.
+    private var connection: Deferred<MediaController>? = null
+
+    private fun connect() = connection ?: scope.async {
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         MediaController.Builder(context, token).buildAsync().await().also { c ->
             c.addListener(object : Player.Listener {
@@ -42,21 +46,23 @@ class Media3PlaybackController @Inject constructor(
             })
             publish(c)
         }
-    }
+    }.also { connection = it }
 
     init {
+        connect() // picks up whatever the service is already playing
         scope.launch {
-            val c = controller.await()
             while (isActive) {
                 // The position raises no events, so poll it while something is observing.
-                if (c.isPlaying && _state.subscriptionCount.value > 0) publish(c)
+                val c = connection?.await()
+                if (c != null && c.isPlaying && _state.subscriptionCount.value > 0) publish(c)
                 delay(500)
             }
         }
     }
 
     private fun command(block: MediaController.() -> Unit) {
-        scope.launch { controller.await().block() }
+        val target = connect()
+        scope.launch { target.await().block() }
     }
 
     override fun play(queue: List<Track>, startIndex: Int) = command {
@@ -77,11 +83,19 @@ class Media3PlaybackController @Inject constructor(
         }
     }
 
-    override fun stop() = command {
-        pause()
-        seekTo(0L)
-        stop()
-        clearMediaItems()
+    override fun stop() {
+        val target = connection ?: return
+        connection = null
+        scope.launch {
+            target.await().run {
+                pause()
+                seekTo(0L)
+                stop()
+                clearMediaItems()
+                release()
+            }
+            _state.value = PlaybackState()
+        }
     }
 
     override fun skipBack() = command { seekBack() }

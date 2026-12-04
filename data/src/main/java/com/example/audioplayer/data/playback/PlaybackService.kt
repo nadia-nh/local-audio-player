@@ -73,6 +73,12 @@ class PlaybackService : MediaSessionService() {
 
     // The controller sends IDs only; real URIs are resolved here.
     private val callback = object : MediaSession.Callback {
+        // Stop clears the queue and then disconnects, so the service and session can end here.
+        // Stopping as soon as the queue empties is too early: Media3 starts the service again.
+        override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            if (session.player.mediaItemCount == 0) stopSelf()
+        }
+
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,

@@ -36,7 +36,7 @@ class FakePlaybackController : PlaybackController {
 
     override fun stop() {
         queue = emptyList()
-        _state.update { PlaybackState(isLooping = it.isLooping) }
+        _state.value = PlaybackState() // the session ends, so looping resets too
     }
 
     override fun skipBack() = seekTo(state.value.positionMs - SKIP_MS)
