@@ -106,7 +106,7 @@ erDiagram
   - Status: built and checked on the emulator. **Still to run on a real phone**, once the app is more stable.
 - [x] **5. Controller adapter.** Implement `PlaybackController` over `MediaController`; resolve media IDs in the service.
   - Done when: play, pause, stop and seek work from a temporary screen.
-- [ ] **6. Loop and 30-second skips.** Repeat-one toggle, seek increments, notification buttons.
+- [x] **6. Loop and 30-second skips.** Repeat-one toggle, seek increments, notification buttons.
   - Done when: all controls work from the lock screen, and loop restarts the track.
 - [ ] **7. Database.** Room tables `tracks`, `categories`, `track_category` (composite key, cascade delete); unique track URI.
   - Done when: DAO tests pass, including category deletion keeping tracks.
