@@ -20,4 +20,10 @@
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
+    <string name="edit_track">Edit track</string>
+    <string name="no_categories_to_assign">No categories yet. Add one under Categories.</string>
+    <string name="remove_from_library">Remove from library</string>
+    <string name="remove_track_title">Remove %1$s?</string>
+    <string name="remove_track_message">The file stays on your device.</string>
+    <string name="remove">Remove</string>
 </resources>

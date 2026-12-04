@@ -1,7 +1,7 @@
 package com.example.audioplayer.library
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,7 +71,11 @@ fun LibraryScreen(
             when {
                 state.isLoading -> Unit
                 state.tracks.isEmpty() -> EmptyState(state.filter, onImportFiles, onImportFolder)
-                else -> TrackList(state.tracks, onPlay = { onAction(LibraryAction.PlayTrack(it)) })
+                else -> TrackList(
+                    tracks = state.tracks,
+                    onPlay = { onAction(LibraryAction.PlayTrack(it)) },
+                    onEdit = { onAction(LibraryAction.EditTrack(it)) },
+                )
             }
         }
     }
@@ -82,6 +86,7 @@ fun LibraryScreen(
             onDismiss = { isManagingCategories = false },
         )
     }
+    state.editor?.let { TrackDialog(it, state.categories, onAction) }
 }
 
 @Composable
@@ -137,11 +142,16 @@ private fun FilterChips(
 }
 
 @Composable
-private fun TrackList(tracks: List<Track>, onPlay: (Long) -> Unit) {
+private fun TrackList(tracks: List<Track>, onPlay: (Long) -> Unit, onEdit: (Long) -> Unit) {
+    val editLabel = stringResource(R.string.edit_track)
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(tracks, key = { it.id }) { track ->
             ListItem(
-                modifier = Modifier.clickable { onPlay(track.id) },
+                modifier = Modifier.combinedClickable(
+                    onLongClickLabel = editLabel,
+                    onLongClick = { onEdit(track.id) },
+                    onClick = { onPlay(track.id) },
+                ),
                 supportingContent = { Text(formatTime(track.durationMs)) },
             ) {
                 Text(track.title)
