@@ -45,4 +45,8 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     ksp(libs.kotlin.metadata.jvm) // Hilt 2.61 bundles a reader that stops at Kotlin 2.4
+
+    testImplementation(testFixtures(project(":domain"))) // the fake repository and controller
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
