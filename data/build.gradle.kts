@@ -27,6 +27,8 @@ dependencies {
 
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.session)
+    implementation(libs.kotlinx.coroutines.android) // Dispatchers.Main
+    implementation(libs.kotlinx.coroutines.guava) // await() and future {}
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
