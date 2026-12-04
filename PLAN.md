@@ -112,7 +112,7 @@ erDiagram
   - Done when: DAO tests pass, including category deletion keeping tracks.
 - [x] **8. Import.** `OpenMultipleDocuments` and `OpenDocumentTree`, persist read grants, walk folders, read title and duration on `Dispatchers.IO`.
   - Done when: re-importing creates no duplicates and files still play after a reboot.
-- [ ] **9. Library screen.** Category filter chips (All, Uncategorized, yours), track list, import button, empty state.
+- [x] **9. Library screen.** Category filter chips (All, Uncategorized, yours), track list, import button, empty state.
   - Done when: tapping a track plays it and queues the visible list.
 - [ ] **10. Category management.** Create, rename, delete; long-press a track to assign categories or remove it.
   - Done when: the filtered list updates without a manual refresh.
