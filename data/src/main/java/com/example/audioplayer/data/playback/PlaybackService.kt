@@ -1,5 +1,6 @@
 package com.example.audioplayer.data.playback
 
+import android.app.PendingIntent
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -50,6 +51,7 @@ class PlaybackService : MediaSessionService() {
 
         session = MediaSession.Builder(this, player)
             .setCallback(callback)
+            .apply { openAppIntent()?.let(::setSessionActivity) }
             // The skip buttons shown on the notification and lock screen.
             .setMediaButtonPreferences(
                 listOf(
@@ -70,6 +72,12 @@ class PlaybackService : MediaSessionService() {
             .setPlayerCommand(command)
             .setDisplayName(label)
             .build()
+
+    // What tapping the notification opens. The app's own screens are not visible from :data.
+    private fun openAppIntent(): PendingIntent? {
+        val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return null
+        return PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE)
+    }
 
     // The controller sends IDs only; real URIs are resolved here.
     private val callback = object : MediaSession.Callback {
