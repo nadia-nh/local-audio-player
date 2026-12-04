@@ -108,7 +108,7 @@ erDiagram
   - Done when: play, pause, stop and seek work from a temporary screen.
 - [x] **6. Loop and 30-second skips.** Repeat-one toggle, seek increments, notification buttons.
   - Done when: all controls work from the lock screen, and loop restarts the track.
-- [ ] **7. Database.** Room tables `tracks`, `categories`, `track_category` (composite key, cascade delete); unique track URI.
+- [x] **7. Database.** Room tables `tracks`, `categories`, `track_category` (composite key, cascade delete); unique track URI.
   - Done when: DAO tests pass, including category deletion keeping tracks.
 - [ ] **8. Import.** `OpenMultipleDocuments` and `OpenDocumentTree`, persist read grants, walk folders, read title and duration on `Dispatchers.IO`.
   - Done when: re-importing creates no duplicates and files still play after a reboot.
