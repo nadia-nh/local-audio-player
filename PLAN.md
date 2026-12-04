@@ -114,7 +114,7 @@ erDiagram
   - Done when: re-importing creates no duplicates and files still play after a reboot.
 - [x] **9. Library screen.** Category filter chips (All, Uncategorized, yours), track list, import button, empty state.
   - Done when: tapping a track plays it and queues the visible list.
-- [ ] **10. Category management.** Create, rename, delete; long-press a track to assign categories or remove it.
+- [x] **10. Category management.** Create, rename, delete; long-press a track to assign categories or remove it.
   - Done when: the filtered list updates without a manual refresh.
 - [ ] **11. Player UI.** Mini player plus full controls: seek bar, ±30 s, play/pause, stop, loop.
   - Done when: rotation and reopening from the notification show the correct state.
