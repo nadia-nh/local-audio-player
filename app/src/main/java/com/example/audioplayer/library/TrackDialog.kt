@@ -34,7 +34,9 @@ fun TrackDialog(
 ) {
     val track = editor.track
     // The ticks are only a draft until Save. Saved, so that rotation keeps them.
-    var selected by rememberSaveable(track.id) { mutableStateOf(ArrayList(editor.categoryIds)) }
+    var selected by rememberSaveable(track.id) {
+        mutableStateOf(editor.categoryIds.toLongArray())
+    }
     var isConfirmingRemoval by rememberSaveable(track.id) { mutableStateOf(false) }
 
     if (isConfirmingRemoval) {
@@ -70,10 +72,11 @@ fun TrackDialog(
                             name = category.name,
                             isChecked = category.id in selected,
                             onCheckedChange = { isChecked ->
-                                selected = ArrayList(
-                                    if (isChecked) selected + category.id
-                                    else selected - category.id,
-                                )
+                                selected = if (isChecked) {
+                                    selected + category.id
+                                } else {
+                                    selected.filter { it != category.id }.toLongArray()
+                                }
                             },
                         )
                     }
