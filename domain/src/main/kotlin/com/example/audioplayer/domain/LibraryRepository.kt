@@ -19,6 +19,9 @@ interface LibraryRepository {
     /** Adds the audio files in the folder at [treeUri], including its subfolders. */
     suspend fun importFolder(treeUri: String)
 
+    /** The IDs of the categories a track is in. */
+    suspend fun getCategoryIds(trackId: Long): Set<Long>
+
     suspend fun createCategory(name: String)
     suspend fun renameCategory(id: Long, name: String)
 

@@ -58,6 +58,9 @@ class FakeLibraryRepository : LibraryRepository {
 
     override suspend fun importFolder(treeUri: String) = import(folders[treeUri].orEmpty())
 
+    override suspend fun getCategoryIds(trackId: Long): Set<Long> =
+        library.value.categoryIdsByTrack[trackId].orEmpty()
+
     override suspend fun createCategory(name: String) {
         library.update { it.copy(categories = it.categories + Category(nextCategoryId++, name)) }
     }

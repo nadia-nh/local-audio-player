@@ -68,6 +68,9 @@ class RoomLibraryRepository @Inject constructor(
         )
     }
 
+    override suspend fun getCategoryIds(trackId: Long): Set<Long> =
+        categoryDao.idsForTrack(trackId).toSet()
+
     override suspend fun createCategory(name: String) {
         categoryDao.insert(CategoryEntity(name = name))
     }
