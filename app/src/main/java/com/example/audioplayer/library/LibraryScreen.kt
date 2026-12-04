@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,6 +48,15 @@ fun LibraryScreen(
     onImportFolder: () -> Unit,
 ) {
     var isManagingCategories by rememberSaveable { mutableStateOf(false) }
+    var isPlayerOpen by rememberSaveable { mutableStateOf(false) }
+    // Held here, so that the list keeps its place while the player covers it.
+    val listState = rememberLazyListState()
+
+    if (isPlayerOpen && state.playback.trackId != null) {
+        PlayerScreen(state.playback, onAction, onClose = { isPlayerOpen = false })
+        return
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -59,7 +70,13 @@ fun LibraryScreen(
             )
         },
         bottomBar = {
-            if (state.playback.trackId != null) TemporaryPlayerControls(state.playback, onAction)
+            if (state.playback.trackId != null) {
+                MiniPlayer(
+                    playback = state.playback,
+                    onTogglePlayPause = { onAction(LibraryAction.TogglePlayPause) },
+                    onOpen = { isPlayerOpen = true },
+                )
+            }
         },
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
@@ -73,7 +90,12 @@ fun LibraryScreen(
                 state.tracks.isEmpty() -> EmptyState(state.filter, onImportFiles, onImportFolder)
                 else -> TrackList(
                     tracks = state.tracks,
-                    onPlay = { onAction(LibraryAction.PlayTrack(it)) },
+                    listState = listState,
+                    onPlay = {
+                        // Playing from the list stays on the list.
+                        isPlayerOpen = false
+                        onAction(LibraryAction.PlayTrack(it))
+                    },
                     onEdit = { onAction(LibraryAction.EditTrack(it)) },
                 )
             }
@@ -142,9 +164,14 @@ private fun FilterChips(
 }
 
 @Composable
-private fun TrackList(tracks: List<Track>, onPlay: (Long) -> Unit, onEdit: (Long) -> Unit) {
+private fun TrackList(
+    tracks: List<Track>,
+    listState: LazyListState,
+    onPlay: (Long) -> Unit,
+    onEdit: (Long) -> Unit,
+) {
     val editLabel = stringResource(R.string.edit_track)
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
         items(tracks, key = { it.id }) { track ->
             ListItem(
                 modifier = Modifier.combinedClickable(
