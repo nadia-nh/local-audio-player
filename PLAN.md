@@ -103,6 +103,7 @@ erDiagram
   - Done when: `aapt2 dump permissions app-debug.apk` shows no `INTERNET`.
 - [ ] **4. Playback service.** `MediaSessionService` with ExoPlayer, audio focus, noisy-output handling and local wake mode.
   - Done when: a hard-coded picked file keeps playing with the screen off.
+  - Status: built and checked on the emulator. **Still to run on a real phone**, once the app is more stable.
 - [ ] **5. Controller adapter.** Implement `PlaybackController` over `MediaController`; resolve media IDs in the service.
   - Done when: play, pause, stop and seek work from a temporary screen.
 - [ ] **6. Loop and 30-second skips.** Repeat-one toggle, seek increments, notification buttons.
