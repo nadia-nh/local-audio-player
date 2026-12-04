@@ -110,7 +110,7 @@ erDiagram
   - Done when: all controls work from the lock screen, and loop restarts the track.
 - [x] **7. Database.** Room tables `tracks`, `categories`, `track_category` (composite key, cascade delete); unique track URI.
   - Done when: DAO tests pass, including category deletion keeping tracks.
-- [ ] **8. Import.** `OpenMultipleDocuments` and `OpenDocumentTree`, persist read grants, walk folders, read title and duration on `Dispatchers.IO`.
+- [x] **8. Import.** `OpenMultipleDocuments` and `OpenDocumentTree`, persist read grants, walk folders, read title and duration on `Dispatchers.IO`.
   - Done when: re-importing creates no duplicates and files still play after a reboot.
 - [ ] **9. Library screen.** Category filter chips (All, Uncategorized, yours), track list, import button, empty state.
   - Done when: tapping a track plays it and queues the visible list.
