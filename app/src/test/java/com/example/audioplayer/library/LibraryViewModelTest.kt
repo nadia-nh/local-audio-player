@@ -114,6 +114,92 @@ class LibraryViewModelTest {
         assertNull(viewModel.uiState.value.playback.trackId)
     }
 
+    private val LibraryViewModel.names get() = uiState.value.categories.map { it.name }
+
+    @Test
+    fun categoryNamesAreTrimmedAndStayUnique() = runTest {
+        val viewModel = observedViewModel()
+
+        viewModel.onAction(LibraryAction.CreateCategory("  Talks "))
+        viewModel.onAction(LibraryAction.CreateCategory("talks"))
+        viewModel.onAction(LibraryAction.CreateCategory("   "))
+
+        assertEquals(listOf("Talks"), viewModel.names)
+    }
+
+    @Test
+    fun aCategoryCanBeRenamedButNotToAnotherOnesName() = runTest {
+        val viewModel = observedViewModel()
+        viewModel.onAction(LibraryAction.CreateCategory("Talks"))
+        viewModel.onAction(LibraryAction.CreateCategory("Music"))
+        val talks = viewModel.uiState.value.categories.first()
+
+        viewModel.onAction(LibraryAction.RenameCategory(talks.id, "music"))
+
+        assertEquals(listOf("Talks", "Music"), viewModel.names)
+
+        // Changing only the case of its own name is allowed.
+        viewModel.onAction(LibraryAction.RenameCategory(talks.id, "TALKS"))
+
+        assertEquals(listOf("TALKS", "Music"), viewModel.names)
+    }
+
+    @Test
+    fun deletingTheSelectedCategoryShowsAllTracks() = runTest {
+        val talks = fillLibrary()
+        val viewModel = observedViewModel()
+        viewModel.onAction(LibraryAction.SelectFilter(talks))
+
+        viewModel.onAction(LibraryAction.DeleteCategory(talks.id))
+
+        assertEquals(CategoryFilter.All, viewModel.uiState.value.filter)
+        assertEquals(emptyList<String>(), viewModel.names)
+        assertEquals(listOf("a", "b", "c"), viewModel.titles)
+    }
+
+    @Test
+    fun takingATrackOutOfTheSelectedCategoryUpdatesTheList() = runTest {
+        val talks = fillLibrary()
+        val viewModel = observedViewModel()
+        viewModel.onAction(LibraryAction.SelectFilter(talks))
+        val a = viewModel.uiState.value.tracks.first()
+
+        viewModel.onAction(LibraryAction.EditTrack(a.id))
+
+        assertEquals(TrackEditor(a, setOf(talks.id)), viewModel.uiState.value.editor)
+
+        viewModel.onAction(LibraryAction.SetTrackCategories(a.id, emptySet()))
+
+        assertNull(viewModel.uiState.value.editor)
+        assertEquals(listOf("c"), viewModel.titles)
+    }
+
+    @Test
+    fun closingTheEditorChangesNothing() = runTest {
+        val talks = fillLibrary()
+        val viewModel = observedViewModel()
+        viewModel.onAction(LibraryAction.SelectFilter(talks))
+        viewModel.onAction(LibraryAction.EditTrack(viewModel.uiState.value.tracks.first().id))
+
+        viewModel.onAction(LibraryAction.CloseEditor)
+
+        assertNull(viewModel.uiState.value.editor)
+        assertEquals(listOf("a", "c"), viewModel.titles)
+    }
+
+    @Test
+    fun aRemovedTrackLeavesTheList() = runTest {
+        fillLibrary()
+        val viewModel = observedViewModel()
+        val a = viewModel.uiState.value.tracks.first()
+        viewModel.onAction(LibraryAction.EditTrack(a.id))
+
+        viewModel.onAction(LibraryAction.RemoveTrack(a.id))
+
+        assertNull(viewModel.uiState.value.editor)
+        assertEquals(listOf("b", "c"), viewModel.titles)
+    }
+
     @Test
     fun playbackActionsReachThePlayer() = runTest {
         fillLibrary()
