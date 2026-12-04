@@ -2,6 +2,7 @@ package com.example.audioplayer.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.audioplayer.domain.Category
 import com.example.audioplayer.domain.CategoryFilter
 import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.PlaybackController
@@ -25,6 +26,8 @@ class LibraryViewModel @Inject constructor(
 ) : ViewModel() {
     private val filter = MutableStateFlow<CategoryFilter>(CategoryFilter.All)
 
+    private val editor = MutableStateFlow<TrackEditor?>(null)
+
     // The filter travels with its tracks, so the screen never pairs one with the other's list.
     private val content = filter.flatMapLatest { selected ->
         library.observeTracks(selected).map { selected to it }
@@ -34,13 +37,15 @@ class LibraryViewModel @Inject constructor(
         library.observeCategories(),
         content,
         player.state,
-    ) { categories, (selected, tracks), playback ->
+        editor,
+    ) { categories, (selected, tracks), playback, editing ->
         LibraryUiState(
             isLoading = false,
             categories = categories,
             filter = selected,
             tracks = tracks,
             playback = playback,
+            editor = editing,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
@@ -52,6 +57,21 @@ class LibraryViewModel @Inject constructor(
             is LibraryAction.Import -> viewModelScope.launch { library.import(action.uris) }
             is LibraryAction.ImportFolder -> viewModelScope.launch {
                 library.importFolder(action.treeUri)
+            }
+            is LibraryAction.CreateCategory -> createCategory(action.name.trim())
+            is LibraryAction.RenameCategory -> renameCategory(action.id, action.name.trim())
+            is LibraryAction.DeleteCategory -> deleteCategory(action.id)
+            is LibraryAction.EditTrack -> edit(action.id)
+            LibraryAction.CloseEditor -> editor.value = null
+            is LibraryAction.SetTrackCategories -> {
+                editor.value = null
+                viewModelScope.launch {
+                    library.setCategories(action.trackId, action.categoryIds)
+                }
+            }
+            is LibraryAction.RemoveTrack -> {
+                editor.value = null
+                viewModelScope.launch { library.removeTrack(action.id) }
             }
             LibraryAction.TogglePlayPause -> player.togglePlayPause()
             LibraryAction.Stop -> player.stop()
@@ -68,4 +88,33 @@ class LibraryViewModel @Inject constructor(
         val index = queue.indexOfFirst { it.id == id }
         if (index >= 0) player.play(queue, index)
     }
+
+    private fun createCategory(name: String) {
+        if (!isCategoryNameFree(name, uiState.value.categories)) return
+        viewModelScope.launch { library.createCategory(name) }
+    }
+
+    private fun renameCategory(id: Long, name: String) {
+        if (!isCategoryNameFree(name, uiState.value.categories, renamingId = id)) return
+        viewModelScope.launch { library.renameCategory(id, name) }
+    }
+
+    private fun deleteCategory(id: Long) {
+        // A deleted category must not stay selected.
+        if (filter.value == CategoryFilter.One(id)) filter.value = CategoryFilter.All
+        viewModelScope.launch { library.deleteCategory(id) }
+    }
+
+    private fun edit(id: Long) {
+        val track = uiState.value.tracks.find { it.id == id } ?: return
+        viewModelScope.launch { editor.value = TrackEditor(track, library.getCategoryIds(id)) }
+    }
 }
+
+/** A category name must not be blank, or belong to another category, ignoring case. */
+internal fun isCategoryNameFree(
+    name: String,
+    categories: List<Category>,
+    renamingId: Long? = null,
+): Boolean = name.isNotBlank() &&
+    categories.none { it.id != renamingId && it.name.equals(name.trim(), ignoreCase = true) }

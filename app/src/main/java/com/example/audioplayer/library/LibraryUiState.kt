@@ -13,4 +13,8 @@ data class LibraryUiState(
     /** The tracks that match [filter], in the order shown. Also the queue when one is played. */
     val tracks: List<Track> = emptyList(),
     val playback: PlaybackState = PlaybackState(),
+    /** Set while a track's categories are being edited. */
+    val editor: TrackEditor? = null,
 )
+
+data class TrackEditor(val track: Track, val categoryIds: Set<Long>)

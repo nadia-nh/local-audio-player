@@ -8,6 +8,13 @@ sealed interface LibraryAction {
     data class PlayTrack(val id: Long) : LibraryAction
     data class Import(val uris: List<String>) : LibraryAction
     data class ImportFolder(val treeUri: String) : LibraryAction
+    data class CreateCategory(val name: String) : LibraryAction
+    data class RenameCategory(val id: Long, val name: String) : LibraryAction
+    data class DeleteCategory(val id: Long) : LibraryAction
+    data class EditTrack(val id: Long) : LibraryAction
+    data object CloseEditor : LibraryAction
+    data class SetTrackCategories(val trackId: Long, val categoryIds: Set<Long>) : LibraryAction
+    data class RemoveTrack(val id: Long) : LibraryAction
     data object TogglePlayPause : LibraryAction
     data object Stop : LibraryAction
     data object SkipBack : LibraryAction
