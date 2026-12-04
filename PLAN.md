@@ -99,7 +99,7 @@ erDiagram
   - Done when: an empty screen launches and `:domain` has no Android dependency.
 - [x] **2. Domain contracts.** `Track`, `Category`, `CategoryFilter`, `PlaybackState`, `LibraryRepository`, `PlaybackController`.
   - Done when: fakes for both interfaces compile in tests.
-- [ ] **3. Lock down permissions.** Add the manifest below.
+- [x] **3. Lock down permissions.** Add the manifest below (permissions only; the `<service>` entry moves to step 4, with its class).
   - Done when: `aapt2 dump permissions app-debug.apk` shows no `INTERNET`.
 - [ ] **4. Playback service.** `MediaSessionService` with ExoPlayer, audio focus, noisy-output handling and local wake mode.
   - Done when: a hard-coded picked file keeps playing with the screen off.
