@@ -5,6 +5,7 @@ import com.example.audioplayer.data.db.CategoryDao
 import com.example.audioplayer.data.db.CategoryEntity
 import com.example.audioplayer.data.db.TrackDao
 import com.example.audioplayer.data.db.TrackEntity
+import com.example.audioplayer.data.files.AudioFile
 import com.example.audioplayer.data.files.DeviceFiles
 import com.example.audioplayer.domain.Category
 import com.example.audioplayer.domain.CategoryFilter
@@ -39,22 +40,23 @@ class RoomLibraryRepository @Inject constructor(
         ids.chunked(MAX_QUERY_IDS).flatMap { trackDao.get(it) }.map { it.toTrack() }
 
     override suspend fun import(uris: List<String>) = withContext(Dispatchers.IO) {
-        uris.map(Uri::parse)
-            .filter { files.keepReadAccess(it) }
-            .forEach { add(it) }
+        uris.map(Uri::parse).forEach { uri ->
+            // Android limits how many files an app may keep, so skipped files are not kept.
+            val file = files.read(uri) ?: return@forEach
+            if (files.keepReadAccess(uri)) store(file)
+        }
     }
 
     // Access to the folder covers every file in it.
     override suspend fun importFolder(treeUri: String) = withContext(Dispatchers.IO) {
         val folder = Uri.parse(treeUri)
         if (files.keepReadAccess(folder)) {
-            files.audioFilesIn(folder).forEach { add(it) }
+            files.audioFilesIn(folder).forEach { uri -> files.read(uri)?.let { store(it) } }
         }
     }
 
     // Tracks are stored one at a time, so a large import shows up as it goes.
-    private suspend fun add(uri: Uri) {
-        val file = files.read(uri) ?: return
+    private suspend fun store(file: AudioFile) {
         trackDao.addOrRelink(
             TrackEntity(
                 uri = file.uri,
