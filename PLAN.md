@@ -97,7 +97,7 @@ erDiagram
 
 - [x] **1. Project setup.** Compose app plus `:domain` (pure Kotlin) and `:data` (Android library) modules, version catalog, Hilt, KSP.
   - Done when: an empty screen launches and `:domain` has no Android dependency.
-- [ ] **2. Domain contracts.** `Track`, `Category`, `CategoryFilter`, `PlaybackState`, `LibraryRepository`, `PlaybackController`.
+- [x] **2. Domain contracts.** `Track`, `Category`, `CategoryFilter`, `PlaybackState`, `LibraryRepository`, `PlaybackController`.
   - Done when: fakes for both interfaces compile in tests.
 - [ ] **3. Lock down permissions.** Add the manifest below.
   - Done when: `aapt2 dump permissions app-debug.apk` shows no `INTERNET`.
