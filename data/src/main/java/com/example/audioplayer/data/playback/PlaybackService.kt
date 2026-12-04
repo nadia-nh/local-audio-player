@@ -5,8 +5,10 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.example.audioplayer.domain.LibraryRepository
@@ -42,12 +44,32 @@ class PlaybackService : MediaSessionService() {
             )
             .setHandleAudioBecomingNoisy(true) // pause when headphones unplug
             .setWakeMode(C.WAKE_MODE_LOCAL) // keep the CPU awake while playing
+            .setSeekBackIncrementMs(SKIP_MS)
+            .setSeekForwardIncrementMs(SKIP_MS)
             .build()
 
         session = MediaSession.Builder(this, player)
             .setCallback(callback)
+            // The skip buttons shown on the notification and lock screen.
+            .setMediaButtonPreferences(
+                listOf(
+                    button(CommandButton.ICON_SKIP_BACK_30, Player.COMMAND_SEEK_BACK, "Back 30 s"),
+                    button(
+                        CommandButton.ICON_SKIP_FORWARD_30,
+                        Player.COMMAND_SEEK_FORWARD,
+                        "Forward 30 s",
+                    ),
+                ),
+            )
             .build()
     }
+
+    @OptIn(UnstableApi::class)
+    private fun button(icon: Int, command: Int, label: String) =
+        CommandButton.Builder(icon)
+            .setPlayerCommand(command)
+            .setDisplayName(label)
+            .build()
 
     // The controller sends IDs only; real URIs are resolved here.
     private val callback = object : MediaSession.Callback {
@@ -72,6 +94,10 @@ class PlaybackService : MediaSessionService() {
         }
         session = null
         super.onDestroy()
+    }
+
+    private companion object {
+        const val SKIP_MS = 30_000L
     }
 }
 
