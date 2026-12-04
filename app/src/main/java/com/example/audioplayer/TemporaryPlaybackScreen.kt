@@ -78,6 +78,17 @@ fun TemporaryPlaybackScreen(
                 Text("Stop")
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Button(onClick = player::skipBack, enabled = state.trackId != null) {
+                Text("-30 s")
+            }
+            Button(onClick = player::skipForward, enabled = state.trackId != null) {
+                Text("+30 s")
+            }
+            Button(onClick = player::toggleLoop) {
+                Text(if (state.isLooping) "Loop: on" else "Loop: off")
+            }
+        }
         state.error?.let { Text(it) }
     }
 }
