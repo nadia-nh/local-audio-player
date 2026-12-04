@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "0e3aaca86e05b048b1c6f4053961d233",
+    "identityHash": "1e205d79d1eb0cb21ddeb6f2fd8f325d",
     "entities": [
       {
         "tableName": "tracks",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uri` TEXT NOT NULL, `title` TEXT NOT NULL, `durationMs` INTEGER NOT NULL, `positionMs` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uri` TEXT NOT NULL, `fileName` TEXT NOT NULL, `sizeBytes` INTEGER, `title` TEXT NOT NULL, `durationMs` INTEGER NOT NULL, `positionMs` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -19,6 +19,17 @@
             "columnName": "uri",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "fileName",
+            "columnName": "fileName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sizeBytes",
+            "columnName": "sizeBytes",
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "title",
@@ -54,6 +65,16 @@
             ],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_tracks_uri` ON `${TABLE_NAME}` (`uri`)"
+          },
+          {
+            "name": "index_tracks_fileName_sizeBytes",
+            "unique": true,
+            "columnNames": [
+              "fileName",
+              "sizeBytes"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_tracks_fileName_sizeBytes` ON `${TABLE_NAME}` (`fileName`, `sizeBytes`)"
           }
         ]
       },
@@ -144,7 +165,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0e3aaca86e05b048b1c6f4053961d233')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1e205d79d1eb0cb21ddeb6f2fd8f325d')"
     ]
   }
 }

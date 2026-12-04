@@ -29,8 +29,13 @@ class LibraryDaoTest {
     @After
     fun close() = database.close()
 
-    private fun track(title: String) =
-        TrackEntity(uri = "content://$title", title = title, durationMs = 1_000)
+    private fun track(title: String) = TrackEntity(
+        uri = "content://$title",
+        fileName = "$title.mp3",
+        sizeBytes = 100,
+        title = title,
+        durationMs = 1_000,
+    )
 
     private suspend fun allTracks() = tracks.observeAll().first()
 

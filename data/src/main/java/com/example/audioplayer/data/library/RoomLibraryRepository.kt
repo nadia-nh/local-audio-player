@@ -38,6 +38,8 @@ class RoomLibraryRepository @Inject constructor(
             uris.map { uri ->
                 TrackEntity(
                     uri = uri,
+                    fileName = uri.substringAfterLast('/'), // real names and sizes come next
+                    sizeBytes = null,
                     title = uri.substringAfterLast('/'), // real titles come in step 8
                     durationMs = 0,
                 )
