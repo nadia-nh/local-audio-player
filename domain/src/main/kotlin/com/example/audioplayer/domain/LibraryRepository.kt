@@ -1,0 +1,32 @@
+package com.example.audioplayer.domain
+
+import kotlinx.coroutines.flow.Flow
+
+/** The source of truth for tracks and categories. */
+interface LibraryRepository {
+    fun observeTracks(filter: CategoryFilter): Flow<List<Track>>
+    fun observeCategories(): Flow<List<Category>>
+
+    /** Returns the tracks that exist among [ids], in no guaranteed order. */
+    suspend fun getTracks(ids: List<Long>): List<Track>
+
+    /** Adds the files at [uris]. A URI that is already in the library is not added again. */
+    suspend fun import(uris: List<String>)
+
+    /** Adds the audio files in the folder at [treeUri], including its subfolders. */
+    suspend fun importFolder(treeUri: String)
+
+    suspend fun createCategory(name: String)
+    suspend fun renameCategory(id: Long, name: String)
+
+    /** Deletes the category only. Its tracks stay in the library. */
+    suspend fun deleteCategory(id: Long)
+
+    /** Replaces all category assignments of a track. */
+    suspend fun setCategories(trackId: Long, categoryIds: Set<Long>)
+
+    /** Removes the track from the library without deleting the file. */
+    suspend fun removeTrack(id: Long)
+
+    suspend fun savePosition(id: Long, positionMs: Long)
+}
