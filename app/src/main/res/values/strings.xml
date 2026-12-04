@@ -7,4 +7,17 @@
     <string name="filter_uncategorized">Uncategorized</string>
     <string name="empty_library">No tracks yet</string>
     <string name="empty_filter">No tracks here</string>
+    <string name="categories">Categories</string>
+    <string name="no_categories">No categories yet</string>
+    <string name="new_category">New category</string>
+    <string name="rename_category">Rename category</string>
+    <string name="category_name">Name</string>
+    <string name="category_name_taken">That name is already used</string>
+    <string name="delete_category_title">Delete %1$s?</string>
+    <string name="delete_category_message">Its tracks stay in your library.</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
 </resources>

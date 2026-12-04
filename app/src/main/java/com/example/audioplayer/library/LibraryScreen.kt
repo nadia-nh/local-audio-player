@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,11 +45,17 @@ fun LibraryScreen(
     onImportFiles: () -> Unit,
     onImportFolder: () -> Unit,
 ) {
+    var isManagingCategories by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
-                actions = { ImportMenu(onImportFiles, onImportFolder) },
+                actions = {
+                    TextButton(onClick = { isManagingCategories = true }) {
+                        Text(stringResource(R.string.categories))
+                    }
+                    ImportMenu(onImportFiles, onImportFolder)
+                },
             )
         },
         bottomBar = {
@@ -67,6 +74,13 @@ fun LibraryScreen(
                 else -> TrackList(state.tracks, onPlay = { onAction(LibraryAction.PlayTrack(it)) })
             }
         }
+    }
+    if (isManagingCategories) {
+        CategoryManager(
+            categories = state.categories,
+            onAction = onAction,
+            onDismiss = { isManagingCategories = false },
+        )
     }
 }
 
