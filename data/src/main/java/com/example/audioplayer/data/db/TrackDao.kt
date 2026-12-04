@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
+import androidx.room3.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -28,9 +29,26 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE id IN (:ids)")
     suspend fun get(ids: List<Long>): List<TrackEntity>
 
-    /** Skips a track whose URI is already stored. */
+    /** Returns -1 without inserting if the URI, or the name and size, are already stored. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(tracks: List<TrackEntity>)
+    suspend fun insert(track: TrackEntity): Long
+
+    @Query(
+        "UPDATE OR IGNORE tracks SET uri = :uri " +
+            "WHERE fileName = :fileName AND sizeBytes = :sizeBytes",
+    )
+    suspend fun relink(fileName: String, sizeBytes: Long, uri: String)
+
+    /**
+     * Adds [track] unless its file is already stored. A stored file keeps its title, position and
+     * categories, but takes the new URI, so importing a moved file again repairs it.
+     */
+    @Transaction
+    suspend fun addOrRelink(track: TrackEntity) {
+        if (insert(track) == -1L && track.sizeBytes != null) {
+            relink(track.fileName, track.sizeBytes, track.uri)
+        }
+    }
 
     @Query("UPDATE tracks SET positionMs = :positionMs WHERE id = :id")
     suspend fun savePosition(id: Long, positionMs: Long)

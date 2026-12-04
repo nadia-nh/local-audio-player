@@ -37,6 +37,9 @@ class LibraryDaoTest {
         durationMs = 1_000,
     )
 
+    private suspend fun add(vararg titles: String) =
+        titles.forEach { tracks.addOrRelink(track(it)) }
+
     private suspend fun allTracks() = tracks.observeAll().first()
 
     private suspend fun linkCount(): Long = database.useReaderConnection { connection ->
@@ -48,26 +51,58 @@ class LibraryDaoTest {
 
     @Test
     fun tracksAreListedByTitleIgnoringCase() = runTest {
-        tracks.insert(listOf(track("b"), track("C"), track("a")))
+        add("b", "C", "a")
 
         assertEquals(listOf("a", "b", "C"), allTracks().map { it.title })
     }
 
     @Test
     fun insertingAKnownUriKeepsTheStoredTrack() = runTest {
-        tracks.insert(listOf(track("a")))
+        add("a")
         val stored = allTracks().single()
         tracks.savePosition(stored.id, 500)
 
-        tracks.insert(listOf(track("a"), track("b")))
+        add("a", "b")
 
         assertEquals(listOf("a", "b"), allTracks().map { it.title })
         assertEquals(stored.copy(positionMs = 500), allTracks().first())
     }
 
     @Test
+    fun theSameNameAndSizeUnderANewUriMovesTheTrackThere() = runTest {
+        add("a")
+        val stored = allTracks().single()
+        tracks.savePosition(stored.id, 500)
+        val talks = categories.insert(CategoryEntity(name = "Talks"))
+        categories.setForTrack(stored.id, setOf(talks))
+
+        tracks.addOrRelink(track("a").copy(uri = "content://elsewhere/a", title = "other"))
+
+        val moved = stored.copy(uri = "content://elsewhere/a", positionMs = 500)
+        assertEquals(listOf(moved), tracks.observeInCategory(talks).first())
+        assertEquals(listOf(moved), allTracks())
+    }
+
+    @Test
+    fun aDifferentSizeIsADifferentTrack() = runTest {
+        add("a")
+
+        tracks.addOrRelink(track("a").copy(uri = "content://elsewhere/a", sizeBytes = 101))
+
+        assertEquals(2, allTracks().size)
+    }
+
+    @Test
+    fun unknownSizesNeverMatch() = runTest {
+        tracks.addOrRelink(track("a").copy(sizeBytes = null))
+        tracks.addOrRelink(track("a").copy(uri = "content://elsewhere/a", sizeBytes = null))
+
+        assertEquals(2, allTracks().size)
+    }
+
+    @Test
     fun getReturnsOnlyTheRequestedTracksThatExist() = runTest {
-        tracks.insert(listOf(track("a"), track("b")))
+        add("a", "b")
         val b = allTracks().last()
 
         assertEquals(listOf(b), tracks.get(listOf(b.id, 999)))
@@ -75,7 +110,7 @@ class LibraryDaoTest {
 
     @Test
     fun filtersSplitTracksByCategory() = runTest {
-        tracks.insert(listOf(track("a"), track("b")))
+        add("a", "b")
         val (a, b) = allTracks()
         val talks = categories.insert(CategoryEntity(name = "Talks"))
 
@@ -87,7 +122,7 @@ class LibraryDaoTest {
 
     @Test
     fun deletingACategoryKeepsItsTracks() = runTest {
-        tracks.insert(listOf(track("a")))
+        add("a")
         val a = allTracks().single()
         val talks = categories.insert(CategoryEntity(name = "Talks"))
         categories.setForTrack(a.id, setOf(talks))
@@ -101,7 +136,7 @@ class LibraryDaoTest {
 
     @Test
     fun deletingATrackKeepsItsCategories() = runTest {
-        tracks.insert(listOf(track("a")))
+        add("a")
         val a = allTracks().single()
         val talks = categories.insert(CategoryEntity(name = "Talks"))
         categories.setForTrack(a.id, setOf(talks))
@@ -114,7 +149,7 @@ class LibraryDaoTest {
 
     @Test
     fun aFailedAssignmentKeepsTheOldOne() = runTest {
-        tracks.insert(listOf(track("a")))
+        add("a")
         val a = allTracks().single()
         val talks = categories.insert(CategoryEntity(name = "Talks"))
         categories.setForTrack(a.id, setOf(talks))

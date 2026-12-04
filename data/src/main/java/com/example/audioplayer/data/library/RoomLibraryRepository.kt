@@ -34,17 +34,17 @@ class RoomLibraryRepository @Inject constructor(
         ids.chunked(MAX_QUERY_IDS).flatMap { trackDao.get(it) }.map { it.toTrack() }
 
     override suspend fun import(uris: List<String>) {
-        trackDao.insert(
-            uris.map { uri ->
+        uris.forEach { uri ->
+            trackDao.addOrRelink(
                 TrackEntity(
                     uri = uri,
                     fileName = uri.substringAfterLast('/'), // real names and sizes come next
                     sizeBytes = null,
                     title = uri.substringAfterLast('/'), // real titles come in step 8
                     durationMs = 0,
-                )
-            },
-        )
+                ),
+            )
+        }
     }
 
     override suspend fun importFolder(treeUri: String): Unit =
