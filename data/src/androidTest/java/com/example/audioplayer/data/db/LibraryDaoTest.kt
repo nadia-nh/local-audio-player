@@ -1,0 +1,131 @@
+package com.example.audioplayer.data.db
+
+import android.database.SQLException
+import androidx.room3.Room
+import androidx.room3.useReaderConnection
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LibraryDaoTest {
+
+    private val database = Room
+        .inMemoryDatabaseBuilder<AudioDatabase>(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+        )
+        .setDriver(AndroidSQLiteDriver())
+        .build()
+    private val tracks = database.trackDao()
+    private val categories = database.categoryDao()
+
+    @After
+    fun close() = database.close()
+
+    private fun track(title: String) =
+        TrackEntity(uri = "content://$title", title = title, durationMs = 1_000)
+
+    private suspend fun allTracks() = tracks.observeAll().first()
+
+    private suspend fun linkCount(): Long = database.useReaderConnection { connection ->
+        connection.usePrepared("SELECT COUNT(*) FROM track_category") { statement ->
+            statement.step()
+            statement.getLong(0)
+        }
+    }
+
+    @Test
+    fun tracksAreListedByTitleIgnoringCase() = runTest {
+        tracks.insert(listOf(track("b"), track("C"), track("a")))
+
+        assertEquals(listOf("a", "b", "C"), allTracks().map { it.title })
+    }
+
+    @Test
+    fun insertingAKnownUriKeepsTheStoredTrack() = runTest {
+        tracks.insert(listOf(track("a")))
+        val stored = allTracks().single()
+        tracks.savePosition(stored.id, 500)
+
+        tracks.insert(listOf(track("a"), track("b")))
+
+        assertEquals(listOf("a", "b"), allTracks().map { it.title })
+        assertEquals(stored.copy(positionMs = 500), allTracks().first())
+    }
+
+    @Test
+    fun getReturnsOnlyTheRequestedTracksThatExist() = runTest {
+        tracks.insert(listOf(track("a"), track("b")))
+        val b = allTracks().last()
+
+        assertEquals(listOf(b), tracks.get(listOf(b.id, 999)))
+    }
+
+    @Test
+    fun filtersSplitTracksByCategory() = runTest {
+        tracks.insert(listOf(track("a"), track("b")))
+        val (a, b) = allTracks()
+        val talks = categories.insert(CategoryEntity(name = "Talks"))
+
+        categories.setForTrack(a.id, setOf(talks))
+
+        assertEquals(listOf(a), tracks.observeInCategory(talks).first())
+        assertEquals(listOf(b), tracks.observeUncategorized().first())
+    }
+
+    @Test
+    fun deletingACategoryKeepsItsTracks() = runTest {
+        tracks.insert(listOf(track("a")))
+        val a = allTracks().single()
+        val talks = categories.insert(CategoryEntity(name = "Talks"))
+        categories.setForTrack(a.id, setOf(talks))
+
+        categories.delete(talks)
+
+        assertEquals(listOf(a), allTracks())
+        assertEquals(listOf(a), tracks.observeUncategorized().first())
+        assertEquals(0L, linkCount())
+    }
+
+    @Test
+    fun deletingATrackKeepsItsCategories() = runTest {
+        tracks.insert(listOf(track("a")))
+        val a = allTracks().single()
+        val talks = categories.insert(CategoryEntity(name = "Talks"))
+        categories.setForTrack(a.id, setOf(talks))
+
+        tracks.delete(a.id)
+
+        assertEquals(listOf("Talks"), categories.observeAll().first().map { it.name })
+        assertEquals(0L, linkCount())
+    }
+
+    @Test
+    fun aFailedAssignmentKeepsTheOldOne() = runTest {
+        tracks.insert(listOf(track("a")))
+        val a = allTracks().single()
+        val talks = categories.insert(CategoryEntity(name = "Talks"))
+        categories.setForTrack(a.id, setOf(talks))
+
+        val failure = runCatching { categories.setForTrack(a.id, setOf(999)) }
+
+        assertTrue(failure.exceptionOrNull() is SQLException)
+        assertEquals(listOf(a), tracks.observeInCategory(talks).first())
+    }
+
+    @Test
+    fun categoriesCanBeRenamed() = runTest {
+        val id = categories.insert(CategoryEntity(name = "Talks"))
+
+        categories.rename(id, "Lectures")
+
+        assertEquals(listOf(CategoryEntity(id, "Lectures")), categories.observeAll().first())
+    }
+}
