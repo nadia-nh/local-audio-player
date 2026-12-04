@@ -30,8 +30,10 @@ class DeviceFiles @Inject constructor(
         resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }.isSuccess
 
-    /** Returns null if the file cannot be opened at all. */
+    /** Returns null for a playlist, or a file that cannot be opened at all. */
     fun read(uri: Uri): AudioFile? {
+        // The file picker offers playlists as audio.
+        if (runCatching { resolver.getType(uri) }.getOrNull() in PLAYLIST_TYPES) return null
         val (fileName, sizeBytes) = runCatching { nameAndSize(uri) }.getOrNull() ?: return null
         var title: String? = null
         var durationMs = 0L
