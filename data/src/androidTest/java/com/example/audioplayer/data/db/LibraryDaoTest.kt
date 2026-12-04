@@ -161,6 +161,19 @@ class LibraryDaoTest {
     }
 
     @Test
+    fun aTracksCategoriesCanBeRead() = runTest {
+        add("a", "b")
+        val (a, b) = allTracks()
+        val talks = categories.insert(CategoryEntity(name = "Talks"))
+        val music = categories.insert(CategoryEntity(name = "Music"))
+
+        categories.setForTrack(a.id, setOf(talks, music))
+
+        assertEquals(setOf(talks, music), categories.idsForTrack(a.id).toSet())
+        assertEquals(emptyList<Long>(), categories.idsForTrack(b.id))
+    }
+
+    @Test
     fun categoriesCanBeRenamed() = runTest {
         val id = categories.insert(CategoryEntity(name = "Talks"))
 
