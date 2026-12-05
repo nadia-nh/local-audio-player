@@ -118,7 +118,7 @@ erDiagram
   - Done when: the filtered list updates without a manual refresh.
 - [x] **11. Player UI.** Mini player plus full controls: seek bar, ±30 s, play/pause, stop, loop.
   - Done when: rotation and reopening from the notification show the correct state.
-- [ ] **12. Resume.** Save position every 5 s and on pause or seek; add `MediaButtonReceiver` with `onPlaybackResumption`.
+- [x] **12. Resume.** Save position every 5 s and on pause or seek; add `MediaButtonReceiver` with `onPlaybackResumption`.
   - Done when: after force-closing, a track resumes within 5 s of where it was.
 - [ ] **13. Failure cases and hardening.** Missing files, revoked grants, corrupt audio, then the device checks below.
   - Done when: a deleted file shows an error and playback does not crash.
