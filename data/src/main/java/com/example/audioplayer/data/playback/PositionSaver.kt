@@ -22,6 +22,13 @@ internal class PositionSaver(
     // Keeps writes in the order they were made, so an older position never lands last.
     private val writes = Mutex()
 
+    // True while the current track has played to its end, so that leaving it saves 0.
+    private var isEnded = false
+
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        isEnded = playbackState == Player.STATE_ENDED
+    }
+
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val id = mediaItem?.mediaId?.toLongOrNull() ?: return
         write {
@@ -40,7 +47,7 @@ internal class PositionSaver(
             // A finished track starts from the beginning next time.
             reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION -> save(oldPosition.mediaItem, 0)
             oldPosition.mediaItem?.mediaId != newPosition.mediaItem?.mediaId ->
-                save(oldPosition.mediaItem, oldPosition.positionMs)
+                save(oldPosition.mediaItem, if (isEnded) 0 else oldPosition.positionMs)
             else -> save(newPosition.mediaItem, newPosition.positionMs)
         }
     }
