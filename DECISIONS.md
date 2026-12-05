@@ -1,6 +1,6 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 13 of [PLAN.md](PLAN.md).
+State as of 2026-12-05, after step 13 of [PLAN.md](PLAN.md) and the UI pass.
 
 ## Where things stand
 
@@ -9,10 +9,11 @@ State as of 2026-12-05, after step 13 of [PLAN.md](PLAN.md).
 | 1–3, 5–13 | Done and ticked |
 | 4 (playback service) | Built and checked on the emulator. **Real-phone check not run** |
 | Device checks under "Testing" | **Not run** |
+| UI pass: icons, player, dialogs, folder tiles | Done and checked on the emulator, light theme only |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
-Tests: 14 unit tests for the domain, 13 for `LibraryViewModel`, 3 for the error messages and 12 instrumented database tests. The controller, service, file reading, repository and Compose screens have no automated tests.
+Tests: 14 unit tests for the domain, 17 for `LibraryViewModel`, 4 for the folder tiles, 3 for the error messages and 15 instrumented database tests. The controller, service, file reading, repository and Compose screens have no automated tests.
 
 ## Decisions you approved
 
@@ -24,6 +25,8 @@ Tests: 14 unit tests for the domain, 13 for `LibraryViewModel`, 3 for the error 
 | Emulator swipe lock switched on for the step 6 test, then off again | The lock screen was disabled |
 | Carry on without the step 4 phone check | Only the emulator is available for now |
 | Each track keeps its position when the queue moves to it, unlike the reference code | Moving on started it at 0 and overwrote the saved position |
+| Icons from `material-icons-extended` | Replaces the text buttons |
+| Home screen of folder tiles with local cover images, beyond the original MVP scope | Modelled on the Podcast Addict grid, with folders in place of podcasts |
 
 ## Decisions I made
 
@@ -65,16 +68,29 @@ These weren't spelled out in the plan, so change any you disagree with.
 
 ### Library screen
 
-- Importing is a top-bar "Import" menu, plus two buttons when the library is empty. No icon library was added.
-- An empty category says "No tracks here" and offers no import, because imports don't assign categories.
-- The queue is the list as shown when you tap. Changing the filter afterwards leaves the queue alone.
+- The top bar has a categories button and a "+" import menu. An empty library also shows two import buttons.
+- The category chips, and the top bar, scroll away to leave room in landscape.
+- An empty category or folder says "No tracks here" and offers no import.
+- The loaded track is highlighted. Each row has a menu button; long-press still works.
+- The queue is the open folder's list as shown when you tap. Changing the filter afterwards leaves the queue alone.
 - Imports run in the ViewModel, so rotation doesn't cancel them (by design; not tested with a large import).
-- The selected filter survives rotation, not the process being killed.
+- The selected filter and the open folder survive rotation, not the process being killed.
+
+### Folder tiles
+
+- The home screen has a tile for each folder that holds audio, subfolders separately, by name. Files picked one at a time share an "Other files" tile.
+- A tile shows `cover.jpg` or `folder.jpg` (also `.jpeg`, `.png`) from its folder, else a picture embedded in one of its tracks, else an icon. A track row shows only its own embedded picture.
+- A category filter narrows both the tiles and the open folder. There is no list of every track, so a queue can't cross folders.
+- Pictures are copied at import, at most 512 px, into the app's files. Unused copies are cleared after an import or a removal.
+- A file imported again takes the new folder; picking it on its own leaves it in its folder. The same file in two folders is one track, in the folder imported last.
+- Database version 2 adds the folder and picture columns, with a migration that keeps the library. Tracks imported before it show under "Other files" until their folder is imported again.
+- A folder that loses its last track stays on screen as empty until you go back.
 
 ### Category management
 
 - **Added `getCategoryIds(trackId)` to `LibraryRepository`.** The plan's contract had no way to show which categories a track is already in.
-- Categories are created, renamed and deleted from a "Categories" button in the top bar. Long-pressing a track offers only assigning and removing.
+- Categories are created, renamed and deleted from the label button in the top bar. A track's menu offers only assigning and removing. Categories apply to tracks, not folders.
+- The name field takes focus when its dialog opens. Delete and Remove are red.
 - Names are trimmed and must be unique, ignoring case. This is enforced in the app, not the database.
 - Deleting a category and removing a track both ask first.
 - Deleting the selected category switches the filter to All.
@@ -83,9 +99,10 @@ These weren't spelled out in the plan, so change any you disagree with.
 ### Player
 
 - A mini player (progress, title, time, play/pause) sits under the library while a track is loaded. Tapping it opens the full player.
-- The full player is a screen over the library, not a bottom sheet or a navigation destination. Close or Back returns. No navigation library was added.
+- The full player is a screen over the library, not a bottom sheet or a navigation destination. The down arrow or Back returns. No navigation library was added.
 - Stop closes the full player. Choosing a track from the list stays on the list.
-- Controls are text buttons; no icon library was added.
+- The title sits above; the seek bar and one row of controls sit low: loop, back 30 s, play or pause, forward 30 s, stop.
+- Neither player shows artwork.
 - Tapping the media notification opens the app where you left it. The service now sets a session activity from the app's launch intent.
 - While the player is open, the library's scroll position is kept (by design; not tested with a long list).
 
@@ -155,18 +172,22 @@ What was run on the emulator, with no crashes:
 - **Saved access is capped.** From my knowledge of Android, not tested here: 512 items on Android 11+ and 128 before, oldest dropped first. Each singly picked file uses one; a folder uses one in total. Moving a track to a new URI doesn't release the old one.
 - **No import progress or result message.** Skipped files go unreported.
 - **Removing a track keeps its saved file access**, which counts toward the cap above.
-- **For the UI pass:** the name field in the category dialogs isn't focused automatically.
+- **Dark theme not looked at since the UI pass**, which needs the emulator's theme switched.
+- **The app is bigger:** the icon library took the unsigned release APK from 12.5 to 16.7 MB. Turning on code shrinking (R8) would remove the unused icons; not done or tested.
+- **Cold start of the debug build took about 4 s on the emulator.** Not compared with the build before the UI pass.
+- **Folder import with cover images is only tried with a few small generated files.**
 - **No resume card after a reboot.** The plan doesn't ask for one.
 - **A track the queue moves to may be heard from its start for a moment** before jumping to its saved position, which is read from the database first. Not judged by ear.
 - **Errors appear only in the app.** The notification and lock-screen controls don't show them.
 - **Play on a failed track fails again** until the file is back. Stop clears it.
 - **The playback service has no automated tests**, including where a queue starts inside it.
 - **Lint warnings:** backup rules, the exported service (expected for Media3) and `toUri` and preference-editing suggestions.
-- **For the UI pass:** icons instead of text buttons, and a look at the player layout.
 
-### Your feedback, deferred
+### Ideas not taken up
 
-- The UI needs to be improved. Left for later at your request; step 9 was function first.
+- Artwork in the mini player and full player, and in the media notification.
+- Saved position shown on partly played tracks.
+- A theme colour matching the launcher icon, in place of the default purple.
 
 ## Working notes (for picking this up again)
 

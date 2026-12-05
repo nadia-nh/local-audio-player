@@ -19,9 +19,10 @@ An offline Android app: import local audio, sort it into your own categories, an
 | --- | --- | --- |
 | Import | Pick files or a whole folder | System file picker (Storage Access Framework), so no storage permission; files are referenced, not copied |
 | Categories | Create, rename, delete, assign | A track can be in several categories; deleting a category keeps its tracks |
+| Folders | Home screen of folder tiles with cover images (added in the UI pass, 2026-12-05) | A tile per device folder that holds audio; pictures come from the files themselves, never the network |
 | Transport | Play, pause, stop, back 30 s, forward 30 s, seek bar | Stop returns to 0:00 and ends the media session |
 | Loop | Toggle on the player | Loops the current track only |
-| Queue | Tapping a track queues the visible list | No manual reordering |
+| Queue | Tapping a track queues the visible list, within the open folder | No manual reordering |
 | Resume | Position saved per track | Finished tracks restart from the beginning |
 | Network | None | No `INTERNET` permission; no analytics or remote artwork |
 | Platform | Phone, portrait and landscape | Kotlin, Compose, minSdk 26, compile and target SDK 37 |
@@ -71,6 +72,10 @@ erDiagram
         String title
         Long durationMs
         Long positionMs
+        String folderKey "null for single files"
+        String folderName
+        String folderCoverPath
+        String artworkPath
     }
     TRACK_CATEGORY {
         Long trackId PK, FK "cascade delete"
