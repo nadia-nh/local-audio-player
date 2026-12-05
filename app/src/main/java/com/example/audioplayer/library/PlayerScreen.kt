@@ -2,23 +2,38 @@ package com.example.audioplayer.library
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Forward30
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Replay30
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,83 +59,114 @@ fun PlayerScreen(
 ) {
     BackHandler(onBack = onClose)
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.now_playing)) },
-                actions = {
-                    TextButton(onClick = onClose) { Text(stringResource(R.string.close)) }
+                navigationIcon = {
+                    IconButton(onClick = onClose) {
+                        Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.close))
+                    }
                 },
             )
         },
     ) { innerPadding ->
-        // Scrolls, so that nothing is cut off in landscape or with large text.
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = playback.title,
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-            )
-            SeekBar(
-                positionMs = playback.positionMs,
-                durationMs = playback.durationMs,
-                onSeek = { onAction(LibraryAction.Seek(it)) },
-            )
-            TransportButtons(playback.isPlaying, onAction)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        BoxWithConstraints(Modifier.fillMaxSize().padding(innerPadding)) {
+            // The title takes the space above, so the controls sit low, within reach. Scrolls,
+            // so that nothing is cut off in landscape or with large text.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                OutlinedButton(
-                    onClick = {
-                        onAction(LibraryAction.Stop)
-                        onClose()
-                    },
-                ) { Text(stringResource(R.string.stop)) }
-                FilterChip(
-                    selected = playback.isLooping,
-                    onClick = { onAction(LibraryAction.ToggleLoop) },
-                    label = {
-                        Text(
-                            stringResource(
-                                if (playback.isLooping) R.string.loop_on else R.string.loop_off,
-                            ),
-                        )
-                    },
-                )
-            }
-            playback.error?.let {
+                // Evens out the space on both sides of the title.
+                Box(Modifier)
                 Text(
-                    text = stringResource(errorMessage(it), it),
-                    color = MaterialTheme.colorScheme.error,
+                    text = playback.title,
+                    style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center,
                 )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    playback.error?.let {
+                        Text(
+                            text = stringResource(errorMessage(it), it),
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    SeekBar(
+                        positionMs = playback.positionMs,
+                        durationMs = playback.durationMs,
+                        onSeek = { onAction(LibraryAction.Seek(it)) },
+                    )
+                    Controls(playback, onAction, onClose)
+                }
             }
         }
     }
 }
 
+/** Loop, back 30 s, play or pause, forward 30 s and stop. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TransportButtons(isPlaying: Boolean, onAction: (LibraryAction) -> Unit) {
+private fun Controls(
+    playback: PlaybackState,
+    onAction: (LibraryAction) -> Unit,
+    onClose: () -> Unit,
+) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = { onAction(LibraryAction.SkipBack) }) {
-            Text(stringResource(R.string.skip_back))
+        FilledIconToggleButton(
+            checked = playback.isLooping,
+            onCheckedChange = { onAction(LibraryAction.ToggleLoop) },
+            colors = IconButtonDefaults.filledIconToggleButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+        ) {
+            Icon(
+                Icons.Filled.RepeatOne,
+                stringResource(if (playback.isLooping) R.string.loop_on else R.string.loop_off),
+            )
         }
-        Button(onClick = { onAction(LibraryAction.TogglePlayPause) }) {
-            Text(stringResource(if (isPlaying) R.string.pause else R.string.play))
+        IconButton(
+            onClick = { onAction(LibraryAction.SkipBack) },
+            modifier = Modifier.size(56.dp),
+        ) {
+            Icon(Icons.Filled.Replay30, stringResource(R.string.skip_back), Modifier.size(36.dp))
         }
-        TextButton(onClick = { onAction(LibraryAction.SkipForward) }) {
-            Text(stringResource(R.string.skip_forward))
+        FilledIconButton(
+            onClick = { onAction(LibraryAction.TogglePlayPause) },
+            modifier = Modifier.size(72.dp),
+        ) {
+            Icon(
+                if (playback.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                stringResource(if (playback.isPlaying) R.string.pause else R.string.play),
+                Modifier.size(40.dp),
+            )
+        }
+        IconButton(
+            onClick = { onAction(LibraryAction.SkipForward) },
+            modifier = Modifier.size(56.dp),
+        ) {
+            Icon(Icons.Filled.Forward30, stringResource(R.string.skip_forward), Modifier.size(36.dp))
+        }
+        IconButton(
+            onClick = {
+                onAction(LibraryAction.Stop)
+                onClose()
+            },
+        ) {
+            Icon(Icons.Filled.Stop, stringResource(R.string.stop))
         }
     }
 }

@@ -31,8 +31,8 @@
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="stop">Stop</string>
-    <string name="skip_back">-30 s</string>
-    <string name="skip_forward">+30 s</string>
+    <string name="skip_back">Back 30 s</string>
+    <string name="skip_forward">Forward 30 s</string>
     <string name="loop_on">Loop on</string>
     <string name="loop_off">Loop off</string>
     <string name="error_file_unavailable">File missing or no access. Import it again.</string>
