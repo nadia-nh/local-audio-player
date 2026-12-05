@@ -40,7 +40,9 @@ class FakeLibraryRepository : LibraryRepository {
     override suspend fun getTracks(ids: List<Long>): List<Track> =
         library.value.tracks.filter { it.id in ids }
 
-    override suspend fun import(uris: List<String>) {
+    override suspend fun import(uris: List<String>) = add(uris, folder = null)
+
+    private fun add(uris: List<String>, folder: TrackFolder?) {
         library.update { current ->
             val known = current.tracks.map { it.uri }.toSet()
             val added = uris.distinct().filterNot { it in known }.map { uri ->
@@ -50,13 +52,17 @@ class FakeLibraryRepository : LibraryRepository {
                     title = uri.substringAfterLast('/'),
                     durationMs = 0,
                     positionMs = 0,
+                    folder = folder,
                 )
             }
             current.copy(tracks = current.tracks + added)
         }
     }
 
-    override suspend fun importFolder(treeUri: String) = import(folders[treeUri].orEmpty())
+    override suspend fun importFolder(treeUri: String) = add(
+        folders[treeUri].orEmpty(),
+        TrackFolder(key = treeUri, name = treeUri.substringAfterLast('/')),
+    )
 
     override suspend fun getCategoryIds(trackId: Long): Set<Long> =
         library.value.categoryIdsByTrack[trackId].orEmpty()

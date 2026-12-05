@@ -74,6 +74,79 @@ class LibraryViewModelTest {
         assertEquals(listOf("a", "b"), viewModel.titles)
     }
 
+    /** Imports a on its own, and b and c from a folder. */
+    private suspend fun fillFolders() {
+        library.import(listOf("content://a"))
+        library.folders["content://course"] = listOf("content://course/b", "content://course/c")
+        library.importFolder("content://course")
+    }
+
+    private val LibraryViewModel.tiles
+        get() = uiState.value.folders.map { it.name to it.trackCount }
+
+    @Test
+    fun theHomeScreenHasATileForEachFolder() = runTest {
+        fillFolders()
+        val viewModel = observedViewModel()
+
+        assertEquals(listOf("course" to 2, null to 1), viewModel.tiles)
+        assertNull(viewModel.uiState.value.openFolder)
+    }
+
+    @Test
+    fun anOpenFolderShowsAndQueuesOnlyItsTracks() = runTest {
+        fillFolders()
+        val viewModel = observedViewModel()
+
+        viewModel.onAction(LibraryAction.OpenFolder("content://course"))
+
+        assertEquals(OpenFolder("content://course", "course"), viewModel.uiState.value.openFolder)
+        assertEquals(listOf("b", "c"), viewModel.titles)
+
+        viewModel.onAction(LibraryAction.PlayTrack(viewModel.uiState.value.tracks.last().id))
+
+        assertEquals(listOf("b", "c"), player.queue.map { it.title })
+
+        viewModel.onAction(LibraryAction.CloseFolder)
+
+        assertNull(viewModel.uiState.value.openFolder)
+        assertEquals(listOf("a", "b", "c"), viewModel.titles)
+    }
+
+    @Test
+    fun theTracksPickedOnTheirOwnOpenLikeAFolder() = runTest {
+        fillFolders()
+        val viewModel = observedViewModel()
+
+        viewModel.onAction(LibraryAction.OpenFolder(null))
+
+        assertEquals(OpenFolder(null, null), viewModel.uiState.value.openFolder)
+        assertEquals(listOf("a"), viewModel.titles)
+    }
+
+    @Test
+    fun aFilterNarrowsTheTilesAndTheOpenFolder() = runTest {
+        fillFolders()
+        library.createCategory("Talks")
+        val talks = library.observeCategories().first().single()
+        val b = library.observeTracks(CategoryFilter.All).first()[1]
+        library.setCategories(b.id, setOf(talks.id))
+        val viewModel = observedViewModel()
+
+        viewModel.onAction(LibraryAction.SelectFilter(CategoryFilter.One(talks.id)))
+
+        assertEquals(listOf("course" to 1), viewModel.tiles)
+
+        viewModel.onAction(LibraryAction.OpenFolder("content://course"))
+        assertEquals(listOf("b"), viewModel.titles)
+
+        // The folder stays open, with its name, when nothing in it matches.
+        viewModel.onAction(LibraryAction.SetTrackCategories(b.id, emptySet()))
+
+        assertEquals("course", viewModel.uiState.value.openFolder?.name)
+        assertEquals(emptyList<String>(), viewModel.titles)
+    }
+
     @Test
     fun selectingAFilterShowsItsTracks() = runTest {
         val talks = fillLibrary()
