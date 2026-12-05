@@ -129,8 +129,12 @@ private fun Controls(
         FilledIconToggleButton(
             checked = playback.isLooping,
             onCheckedChange = { onAction(LibraryAction.ToggleLoop) },
+            // Plain while off; filled while on.
             colors = IconButtonDefaults.filledIconToggleButtonColors(
                 containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
             ),
         ) {
             Icon(
