@@ -7,6 +7,7 @@ import com.example.audioplayer.data.db.TrackDao
 import com.example.audioplayer.data.db.TrackEntity
 import com.example.audioplayer.data.files.AudioFile
 import com.example.audioplayer.data.files.DeviceFiles
+import com.example.audioplayer.data.playback.LastPlayedStore
 import com.example.audioplayer.domain.Category
 import com.example.audioplayer.domain.CategoryFilter
 import com.example.audioplayer.domain.LibraryRepository
@@ -24,6 +25,7 @@ class RoomLibraryRepository @Inject constructor(
     private val trackDao: TrackDao,
     private val categoryDao: CategoryDao,
     private val files: DeviceFiles,
+    private val lastPlayed: LastPlayedStore,
 ) : LibraryRepository {
 
     override fun observeTracks(filter: CategoryFilter): Flow<List<Track>> =
@@ -82,7 +84,10 @@ class RoomLibraryRepository @Inject constructor(
     override suspend fun setCategories(trackId: Long, categoryIds: Set<Long>) =
         categoryDao.setForTrack(trackId, categoryIds)
 
-    override suspend fun removeTrack(id: Long) = trackDao.delete(id)
+    override suspend fun removeTrack(id: Long) {
+        trackDao.delete(id)
+        lastPlayed.forget(id)
+    }
 
     override suspend fun savePosition(id: Long, positionMs: Long) =
         trackDao.savePosition(id, positionMs)
