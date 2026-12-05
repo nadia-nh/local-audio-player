@@ -5,6 +5,9 @@ import com.example.audioplayer.domain.CategoryFilter
 /** Everything the user can ask the library screen to do. */
 sealed interface LibraryAction {
     data class SelectFilter(val filter: CategoryFilter) : LibraryAction
+    /** A null [key] opens the tracks picked on their own. */
+    data class OpenFolder(val key: String?) : LibraryAction
+    data object CloseFolder : LibraryAction
     data class PlayTrack(val id: Long) : LibraryAction
     data class Import(val uris: List<String>) : LibraryAction
     data class ImportFolder(val treeUri: String) : LibraryAction

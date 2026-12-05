@@ -28,6 +28,8 @@ class LibraryViewModel @Inject constructor(
 
     private val editor = MutableStateFlow<TrackEditor?>(null)
 
+    private val openFolder = MutableStateFlow<OpenFolder?>(null)
+
     // The filter travels with its tracks, so the screen never pairs one with the other's list.
     private val content = filter.flatMapLatest { selected ->
         library.observeTracks(selected).map { selected to it }
@@ -38,12 +40,15 @@ class LibraryViewModel @Inject constructor(
         content,
         player.state,
         editor,
-    ) { categories, (selected, tracks), playback, editing ->
+        openFolder,
+    ) { categories, (selected, tracks), playback, editing, open ->
         LibraryUiState(
             isLoading = false,
             categories = categories,
             filter = selected,
-            tracks = tracks,
+            tracks = if (open == null) tracks else tracks.filter { it.folder?.key == open.key },
+            folders = folderTiles(tracks),
+            openFolder = open,
             playback = playback,
             editor = editing,
         )
@@ -52,6 +57,8 @@ class LibraryViewModel @Inject constructor(
     fun onAction(action: LibraryAction) {
         when (action) {
             is LibraryAction.SelectFilter -> filter.value = action.filter
+            is LibraryAction.OpenFolder -> open(action.key)
+            LibraryAction.CloseFolder -> openFolder.value = null
             is LibraryAction.PlayTrack -> play(action.id)
             // Importing runs here, so it carries on when the screen is rotated.
             is LibraryAction.Import -> viewModelScope.launch { library.import(action.uris) }
@@ -80,6 +87,12 @@ class LibraryViewModel @Inject constructor(
             is LibraryAction.Seek -> player.seekTo(action.positionMs)
             LibraryAction.ToggleLoop -> player.toggleLoop()
         }
+    }
+
+    private fun open(key: String?) {
+        val tile = uiState.value.folders.find { it.key == key } ?: return
+        // Keeps the name, as the folder stays open when the filter leaves it with no tracks.
+        openFolder.value = OpenFolder(tile.key, tile.name)
     }
 
     /** Queues the visible list and starts at the track with [id]. */

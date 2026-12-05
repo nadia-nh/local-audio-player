@@ -10,11 +10,21 @@ data class LibraryUiState(
     val isLoading: Boolean = true,
     val categories: List<Category> = emptyList(),
     val filter: CategoryFilter = CategoryFilter.All,
-    /** The tracks that match [filter], in the order shown. Also the queue when one is played. */
+    /**
+     * The tracks that match [filter], in the order shown: those of [openFolder], also the queue
+     * when one is played, or all of them while no folder is open.
+     */
     val tracks: List<Track> = emptyList(),
+    /** The tiles of the folders that hold a track matching [filter]. */
+    val folders: List<FolderTile> = emptyList(),
+    /** Null on the home screen, which shows [folders]. */
+    val openFolder: OpenFolder? = null,
     val playback: PlaybackState = PlaybackState(),
     /** Set while a track's categories are being edited. */
     val editor: TrackEditor? = null,
 )
+
+/** The folder whose tracks are shown. A null [key] means the tracks picked on their own. */
+data class OpenFolder(val key: String?, val name: String?)
 
 data class TrackEditor(val track: Track, val categoryIds: Set<Long>)
