@@ -39,16 +39,35 @@ interface TrackDao {
     )
     suspend fun relink(fileName: String, sizeBytes: Long, uri: String)
 
+    @Query("UPDATE tracks SET artworkPath = :artworkPath WHERE uri = :uri")
+    suspend fun setArtwork(uri: String, artworkPath: String?)
+
+    @Query(
+        "UPDATE tracks SET folderKey = :key, folderName = :name, folderCoverPath = :coverPath " +
+            "WHERE uri = :uri",
+    )
+    suspend fun setFolder(uri: String, key: String, name: String?, coverPath: String?)
+
     /**
      * Adds [track] unless its file is already stored. A stored file keeps its title, position and
-     * categories, but takes the new URI, so importing a moved file again repairs it.
+     * categories, but takes the new URI, so importing a moved file again repairs it. It also
+     * takes the new artwork, and the new folder if there is one: a file picked on its own stays
+     * in the folder it was in.
      */
     @Transaction
     suspend fun addOrRelink(track: TrackEntity) {
-        if (insert(track) == -1L && track.sizeBytes != null) {
-            relink(track.fileName, track.sizeBytes, track.uri)
-        }
+        if (insert(track) != -1L) return
+        if (track.sizeBytes != null) relink(track.fileName, track.sizeBytes, track.uri)
+        setArtwork(track.uri, track.artworkPath)
+        track.folderKey?.let { setFolder(track.uri, it, track.folderName, track.folderCoverPath) }
     }
+
+    /** The image files still in use. */
+    @Query(
+        "SELECT artworkPath FROM tracks WHERE artworkPath IS NOT NULL " +
+            "UNION SELECT folderCoverPath FROM tracks WHERE folderCoverPath IS NOT NULL",
+    )
+    suspend fun imagePaths(): List<String>
 
     @Query("UPDATE tracks SET positionMs = :positionMs WHERE id = :id")
     suspend fun savePosition(id: Long, positionMs: Long)

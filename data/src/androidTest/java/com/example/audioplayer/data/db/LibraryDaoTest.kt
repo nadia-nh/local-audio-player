@@ -101,6 +101,47 @@ class LibraryDaoTest {
     }
 
     @Test
+    fun importingAgainTakesTheNewFolderAndArtwork() = runTest {
+        add("a")
+        val stored = allTracks().single()
+
+        val inFolder = track("a").copy(
+            folderKey = "folder",
+            folderName = "Course",
+            folderCoverPath = "/cover",
+            artworkPath = "/art",
+        )
+        tracks.addOrRelink(inFolder)
+
+        assertEquals(listOf(inFolder.copy(id = stored.id)), allTracks())
+    }
+
+    @Test
+    fun aFilePickedOnItsOwnStaysInItsFolder() = runTest {
+        tracks.addOrRelink(track("a").copy(folderKey = "folder", folderName = "Course"))
+
+        tracks.addOrRelink(track("a").copy(uri = "content://picked/a"))
+
+        val moved = allTracks().single()
+        assertEquals("content://picked/a", moved.uri)
+        assertEquals("folder", moved.folderKey)
+        assertEquals("Course", moved.folderName)
+    }
+
+    @Test
+    fun imagePathsAreThoseStillInUse() = runTest {
+        tracks.addOrRelink(track("a").copy(folderKey = "f", folderCoverPath = "/cover"))
+        tracks.addOrRelink(track("b").copy(artworkPath = "/art"))
+        tracks.addOrRelink(track("c").copy(artworkPath = "/art"))
+
+        assertEquals(setOf("/cover", "/art"), tracks.imagePaths().toSet())
+
+        tracks.delete(allTracks().first().id)
+
+        assertEquals(listOf("/art"), tracks.imagePaths())
+    }
+
+    @Test
     fun getReturnsOnlyTheRequestedTracksThatExist() = runTest {
         add("a", "b")
         val b = allTracks().last()
