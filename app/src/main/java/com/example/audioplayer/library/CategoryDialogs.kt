@@ -5,23 +5,39 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.audioplayer.R
 import com.example.audioplayer.domain.Category
+import kotlinx.coroutines.flow.first
 
 /** Lists the categories, to add, rename or delete them. Shows one dialog at a time. */
 @Composable
@@ -67,6 +83,9 @@ fun CategoryManager(
                         onAction(LibraryAction.DeleteCategory(deleting.id))
                         deletingId = null
                     },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
                 ) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
@@ -116,11 +135,15 @@ private fun CategoryList(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                TextButton(onClick = { onRename(category.id) }) {
-                    Text(stringResource(R.string.rename))
+                IconButton(onClick = { onRename(category.id) }) {
+                    Icon(Icons.Filled.Edit, stringResource(R.string.rename))
                 }
-                TextButton(onClick = { onDelete(category.id) }) {
-                    Text(stringResource(R.string.delete))
+                IconButton(onClick = { onDelete(category.id) }) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        stringResource(R.string.delete),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         }
@@ -136,7 +159,12 @@ private fun CategoryNameDialog(
     onDismiss: () -> Unit,
     renaming: Category? = null,
 ) {
-    var name by rememberSaveable { mutableStateOf(renaming?.name.orEmpty()) }
+    // The cursor starts after the old name, ready to change it.
+    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        val old = renaming?.name.orEmpty()
+        mutableStateOf(TextFieldValue(old, selection = TextRange(old.length)))
+    }
+    val name = field.text
     val canSave = isCategoryNameFree(name, categories, renaming?.id)
     val isTaken = name.isNotBlank() && !canSave
 
@@ -144,9 +172,17 @@ private fun CategoryNameDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
+            // Focused once the dialog's window is, or the keyboard would not open.
+            val focus = remember { FocusRequester() }
+            val window = LocalWindowInfo.current
+            LaunchedEffect(window) {
+                snapshotFlow { window.isWindowFocused }.first { it }
+                focus.requestFocus()
+            }
             OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
+                value = field,
+                onValueChange = { field = it },
+                modifier = Modifier.focusRequester(focus),
                 label = { Text(stringResource(R.string.category_name)) },
                 singleLine = true,
                 isError = isTaken,

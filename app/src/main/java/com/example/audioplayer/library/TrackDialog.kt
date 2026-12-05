@@ -8,8 +8,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,9 +51,12 @@ fun TrackDialog(
             title = { Text(stringResource(R.string.remove_track_title, track.title)) },
             text = { Text(stringResource(R.string.remove_track_message)) },
             confirmButton = {
-                TextButton(onClick = { onAction(LibraryAction.RemoveTrack(track.id)) }) {
-                    Text(stringResource(R.string.remove))
-                }
+                TextButton(
+                    onClick = { onAction(LibraryAction.RemoveTrack(track.id)) },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                ) { Text(stringResource(R.string.remove)) }
             },
             dismissButton = {
                 TextButton(onClick = { isConfirmingRemoval = false }) {
@@ -81,8 +90,19 @@ fun TrackDialog(
                         )
                     }
                 }
-                TextButton(onClick = { isConfirmingRemoval = true }) {
-                    Text(stringResource(R.string.remove_from_library))
+                // Set apart from the ticks, as it does not wait for Save.
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                TextButton(
+                    onClick = { isConfirmingRemoval = true },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                ) {
+                    Icon(Icons.Filled.Delete, contentDescription = null)
+                    Text(
+                        text = stringResource(R.string.remove_from_library),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
             }
         },
