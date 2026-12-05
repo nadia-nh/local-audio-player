@@ -21,4 +21,10 @@ data class TrackEntity(
     val title: String,
     val durationMs: Long,
     val positionMs: Long = 0,
+    // The folder it was imported from, or null. Repeated on each of the folder's tracks, so
+    // that a folder is gone exactly when its last track is.
+    val folderKey: String? = null,
+    val folderName: String? = null,
+    val folderCoverPath: String? = null,
+    val artworkPath: String? = null,
 )
