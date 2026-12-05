@@ -1,6 +1,7 @@
 package com.example.audioplayer.library
 
 import android.text.format.DateUtils
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,10 +10,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
@@ -28,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.R
 import com.example.audioplayer.domain.Category
@@ -52,22 +57,51 @@ fun LibraryScreen(
 ) {
     var isManagingCategories by rememberSaveable { mutableStateOf(false) }
     var isPlayerOpen by rememberSaveable { mutableStateOf(false) }
-    // Held here, so that the list keeps its place while the player covers it.
-    val listState = rememberLazyListState()
+    // Held here, so that the grid and the list keep their place while the player covers them.
+    // Each folder's list starts at its top.
+    val openFolder = state.openFolder
+    val gridState = rememberLazyGridState()
+    val listState = rememberSaveable(openFolder, saver = LazyListState.Saver) {
+        LazyListState()
+    }
 
     if (isPlayerOpen && state.playback.trackId != null) {
         PlayerScreen(state.playback, onAction, onClose = { isPlayerOpen = false })
         return
     }
 
+    BackHandler(enabled = openFolder != null) { onAction(LibraryAction.CloseFolder) }
+
     // The top bar leaves while scrolling down, which matters most in landscape.
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    // Moving to another screen brings it back.
+    LaunchedEffect(openFolder) { scrollBehavior.state.heightOffset = 0f }
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = {
+                    Text(
+                        text = when {
+                            openFolder == null -> stringResource(R.string.app_name)
+                            openFolder.key == null -> stringResource(R.string.other_files)
+                            else -> openFolder.name.orEmpty()
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    if (openFolder != null) {
+                        IconButton(onClick = { onAction(LibraryAction.CloseFolder) }) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                stringResource(R.string.back),
+                            )
+                        }
+                    }
+                },
                 actions = {
                     IconButton(onClick = { isManagingCategories = true }) {
                         Icon(
@@ -102,8 +136,19 @@ fun LibraryScreen(
                 state.isLoading -> Unit
                 state.tracks.isEmpty() -> {
                     chips()
-                    EmptyState(state.filter, onImportFiles, onImportFolder)
+                    EmptyState(
+                        // A folder that has run out of tracks is not an empty library.
+                        isLibraryEmpty = openFolder == null && state.filter == CategoryFilter.All,
+                        onImportFiles = onImportFiles,
+                        onImportFolder = onImportFolder,
+                    )
                 }
+                openFolder == null -> FolderGrid(
+                    folders = state.folders,
+                    gridState = gridState,
+                    onOpen = { onAction(LibraryAction.OpenFolder(it)) },
+                    header = chips,
+                )
                 else -> TrackList(
                     tracks = state.tracks,
                     loadedTrackId = state.playback.trackId,
@@ -181,14 +226,13 @@ private fun FilterChips(
     }
 }
 
-/** An empty library offers import; an empty category only says so. */
+/** An empty library offers import; an empty category or folder only says so. */
 @Composable
 private fun EmptyState(
-    filter: CategoryFilter,
+    isLibraryEmpty: Boolean,
     onImportFiles: () -> Unit,
     onImportFolder: () -> Unit,
 ) {
-    val isLibraryEmpty = filter == CategoryFilter.All
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
