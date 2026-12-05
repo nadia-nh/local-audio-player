@@ -152,7 +152,7 @@ These weren't spelled out in the plan, so change any you disagree with.
 ## Working notes (for picking this up again)
 
 - **Process:** one plan step at a time, then report and wait for approval. Commits of about two or three files. Tick a step only when its check has passed; manual or physical-device checks are yours to run.
-- **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. This file has been tracked in git since 2026-12-05.
+- **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. `DECISIONS.md` itself has been tracked in git since 2026-12-05.
 - **Builds:** `.\gradlew build -Pksp.incremental=false`. Database tests: `.\gradlew :data:connectedDebugAndroidTest -Pksp.incremental=false`. Check the build succeeded before committing or installing.
 - **Emulator:** `dev_phone`, API 37, lock screen disabled. Check the app's data before clearing or overwriting it. Ask before changing device settings.
 - **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`.
