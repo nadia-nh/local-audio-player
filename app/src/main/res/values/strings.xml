@@ -7,6 +7,12 @@
     <string name="filter_uncategorized">Uncategorized</string>
     <string name="empty_library">No tracks yet</string>
     <string name="empty_filter">No tracks here</string>
+    <string name="other_files">Other files</string>
+    <string name="back">Back</string>
+    <plurals name="track_count">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
     <string name="categories">Categories</string>
     <string name="no_categories">No categories yet</string>
     <string name="new_category">New category</string>
