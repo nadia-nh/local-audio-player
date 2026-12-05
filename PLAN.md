@@ -120,8 +120,9 @@ erDiagram
   - Done when: rotation and reopening from the notification show the correct state.
 - [x] **12. Resume.** Save position every 5 s and on pause or seek; add `MediaButtonReceiver` with `onPlaybackResumption`.
   - Done when: after force-closing, a track resumes within 5 s of where it was.
-- [ ] **13. Failure cases and hardening.** Missing files, revoked grants, corrupt audio, then the device checks below.
+- [x] **13. Failure cases and hardening.** Missing files, revoked grants, corrupt audio, then the device checks below.
   - Done when: a deleted file shows an error and playback does not crash.
+  - Status: passed on the emulator. **The device checks below are still to run.**
 
 ## Reference code
 
