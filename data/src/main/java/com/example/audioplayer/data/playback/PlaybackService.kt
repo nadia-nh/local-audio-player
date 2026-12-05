@@ -15,6 +15,7 @@ import androidx.media3.session.MediaSessionService
 import com.example.audioplayer.data.di.ApplicationScope
 import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.Track
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +35,7 @@ import kotlinx.coroutines.launch
 class PlaybackService : MediaSessionService() {
     @Inject lateinit var library: LibraryRepository
     @Inject lateinit var lastPlayed: LastPlayedStore
+    @Inject lateinit var appController: Lazy<Media3PlaybackController>
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope // outlives the service
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: MediaSession? = null
@@ -120,6 +122,7 @@ class PlaybackService : MediaSessionService() {
             controller: MediaSession.ControllerInfo,
             isForPlayback: Boolean,
         ) = scope.future {
+            if (isForPlayback) appController.get().reconnect()
             val track = lastPlayed.trackId?.let { library.getTracks(listOf(it)).singleOrNull() }
                 ?: throw UnsupportedOperationException("There is nothing to resume")
             MediaSession.MediaItemsWithStartPosition(

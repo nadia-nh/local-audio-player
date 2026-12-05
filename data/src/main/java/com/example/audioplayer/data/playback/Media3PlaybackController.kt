@@ -48,6 +48,11 @@ class Media3PlaybackController @Inject constructor(
         }
     }.also { connection = it }
 
+    /** For playback started outside the app, which a controller released by [stop] can't see. */
+    fun reconnect() {
+        connect()
+    }
+
     init {
         connect() // picks up whatever the service is already playing
         scope.launch {
