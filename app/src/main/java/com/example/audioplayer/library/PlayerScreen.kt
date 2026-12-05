@@ -98,8 +98,9 @@ fun PlayerScreen(
             }
             playback.error?.let {
                 Text(
-                    text = stringResource(R.string.playback_error, it),
+                    text = stringResource(errorMessage(it), it),
                     color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
                 )
             }
         }

@@ -53,7 +53,7 @@ fun MiniPlayer(
                     val error = playback.error
                     Text(
                         text = if (error != null) {
-                            stringResource(R.string.playback_error, error)
+                            stringResource(errorMessage(error), error)
                         } else {
                             "${formatTime(playback.positionMs)} / ${formatTime(playback.durationMs)}"
                         },

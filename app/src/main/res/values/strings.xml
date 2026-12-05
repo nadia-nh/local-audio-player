@@ -35,7 +35,6 @@
     <string name="skip_forward">+30 s</string>
     <string name="loop_on">Loop on</string>
     <string name="loop_off">Loop off</string>
-    <string name="playback_error">Playback error: %1$s</string>
     <string name="error_file_unavailable">File missing or no access. Import it again.</string>
     <string name="error_file_unplayable">Damaged or unsupported file.</string>
     <string name="error_playback_other">Could not play this file (%1$s).</string>
