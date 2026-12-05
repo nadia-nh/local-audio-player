@@ -8,6 +8,10 @@ data class Track(
     val durationMs: Long,
     /** Where playback resumes. 0 for a track that is unplayed or finished. */
     val positionMs: Long,
+    /** The folder it was imported from. Null for a file picked on its own. */
+    val folder: TrackFolder? = null,
+    /** A local image taken from the file itself, if it has one. */
+    val artworkPath: String? = null,
 ) {
     /** Where to start playing: where it was left, or the beginning if that was its end. */
     val startPositionMs: Long
@@ -17,3 +21,12 @@ data class Track(
         const val END_MARGIN_MS = 1_000L
     }
 }
+
+/** A device folder that tracks were imported from. */
+data class TrackFolder(
+    /** Tells folders apart, as two can have the same name. */
+    val key: String,
+    val name: String,
+    /** A local copy of the folder's cover image, if it has one. */
+    val coverPath: String? = null,
+)
