@@ -73,7 +73,7 @@ class Media3PlaybackController @Inject constructor(
     override fun play(queue: List<Track>, startIndex: Int) = command {
         // IDs only: the service looks up the URIs.
         val items = queue.map { MediaItem.Builder().setMediaId(it.id.toString()).build() }
-        setMediaItems(items, startIndex, queue[startIndex].positionMs)
+        setMediaItems(items, startIndex, queue[startIndex].startPositionMs)
         prepare()
         play()
     }

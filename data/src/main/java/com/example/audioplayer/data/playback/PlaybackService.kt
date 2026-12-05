@@ -128,7 +128,7 @@ class PlaybackService : MediaSessionService() {
             MediaSession.MediaItemsWithStartPosition(
                 listOf(track.toMediaItem()),
                 /* startIndex = */ 0,
-                track.positionMs,
+                track.startPositionMs,
             )
         }
     }

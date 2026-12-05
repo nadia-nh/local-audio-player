@@ -24,7 +24,7 @@ class FakePlaybackController : PlaybackController {
                 title = track.title,
                 isPlaying = true,
                 isLooping = it.isLooping,
-                positionMs = track.positionMs,
+                positionMs = track.startPositionMs,
                 durationMs = track.durationMs,
             )
         }
