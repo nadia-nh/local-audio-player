@@ -25,11 +25,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.R
 
@@ -46,16 +48,29 @@ fun FolderGrid(
         columns = GridCells.Adaptive(minSize = 110.dp),
         modifier = Modifier.fillMaxSize(),
         state = gridState,
-        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
+        contentPadding = PaddingValues(start = EdgePadding, end = EdgePadding, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "header", span = { GridItemSpan(maxLineSpan) }) { header() }
+        item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+            // The chips pad themselves, and scroll from one edge of the screen to the other.
+            Box(Modifier.outset(EdgePadding)) { header() }
+        }
         // A null key, for the tracks without a folder, cannot be an item key.
         items(folders, key = { it.key?.let { key -> "folder:$key" } ?: "single" }) { folder ->
             Tile(folder, onClick = { onOpen(folder.key) })
         }
     }
+}
+
+private val EdgePadding = 8.dp
+
+// Widens an element by [by] on each side, past the padding of its parent.
+private fun Modifier.outset(by: Dp) = layout { measurable, constraints ->
+    val extra = by.roundToPx()
+    val width = constraints.maxWidth + 2 * extra
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-extra, 0) }
 }
 
 /** The picture, with the number of tracks in its corner, and the name below. */
