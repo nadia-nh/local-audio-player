@@ -57,13 +57,13 @@ class PlaybackService : MediaSessionService() {
             .setSeekForwardIncrementMs(SKIP_MS)
             .build()
 
-        val positionSaver = PositionSaver(library, lastPlayed, appScope)
+        val positionSaver = PositionSaver(player, library, lastPlayed, appScope)
         player.addListener(positionSaver)
         // The events don't cover the app being killed while playing, so also save regularly.
         scope.launch {
             while (isActive) {
                 delay(SAVE_INTERVAL_MS)
-                if (player.isPlaying) positionSaver.saveCurrent(player)
+                if (player.isPlaying) positionSaver.saveCurrent()
             }
         }
 
