@@ -12,6 +12,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.example.audioplayer.data.di.ApplicationScope
 import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.Track
 import dagger.hilt.android.AndroidEntryPoint
@@ -20,7 +21,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
  * Owns the player, so audio continues without a visible screen. Media3 moves the service to the
@@ -29,6 +33,8 @@ import kotlinx.coroutines.guava.future
 @AndroidEntryPoint
 class PlaybackService : MediaSessionService() {
     @Inject lateinit var library: LibraryRepository
+    @Inject lateinit var lastPlayed: LastPlayedStore
+    @Inject @ApplicationScope lateinit var appScope: CoroutineScope // outlives the service
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: MediaSession? = null
 
@@ -48,6 +54,16 @@ class PlaybackService : MediaSessionService() {
             .setSeekBackIncrementMs(SKIP_MS)
             .setSeekForwardIncrementMs(SKIP_MS)
             .build()
+
+        val positionSaver = PositionSaver(library, lastPlayed, appScope)
+        player.addListener(positionSaver)
+        // The events don't cover the app being killed while playing, so also save regularly.
+        scope.launch {
+            while (isActive) {
+                delay(SAVE_INTERVAL_MS)
+                if (player.isPlaying) positionSaver.saveCurrent(player)
+            }
+        }
 
         session = MediaSession.Builder(this, player)
             .setCallback(callback)
@@ -112,6 +128,7 @@ class PlaybackService : MediaSessionService() {
 
     private companion object {
         const val SKIP_MS = 30_000L
+        const val SAVE_INTERVAL_MS = 5_000L
     }
 }
 
