@@ -112,6 +112,22 @@ class PlaybackService : MediaSessionService() {
             val byId = library.getTracks(ids).associateBy { it.id }
             ids.mapNotNull { byId[it]?.toMediaItem() }
         }
+
+        // Play was asked for with nothing loaded: offer the last track where it was left.
+        @OptIn(UnstableApi::class)
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean,
+        ) = scope.future {
+            val track = lastPlayed.trackId?.let { library.getTracks(listOf(it)).singleOrNull() }
+                ?: throw UnsupportedOperationException("There is nothing to resume")
+            MediaSession.MediaItemsWithStartPosition(
+                listOf(track.toMediaItem()),
+                /* startIndex = */ 0,
+                track.positionMs,
+            )
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
