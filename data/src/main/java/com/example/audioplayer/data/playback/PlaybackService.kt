@@ -15,6 +15,7 @@ import androidx.media3.session.MediaSessionService
 import com.example.audioplayer.data.di.ApplicationScope
 import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.Track
+import com.example.audioplayer.domain.startIndexWithoutNulls
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -109,10 +110,38 @@ class PlaybackService : MediaSessionService() {
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
             mediaItems: List<MediaItem>,
+        ) = scope.future { find(mediaItems).mapNotNull { it?.toMediaItem() } }
+
+        // A new queue also has a start, which must not shift when a track has left the library.
+        @OptIn(UnstableApi::class)
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
         ) = scope.future {
-            val ids = mediaItems.mapNotNull { it.mediaId.toLongOrNull() }
-            val byId = library.getTracks(ids).associateBy { it.id }
-            ids.mapNotNull { byId[it]?.toMediaItem() }
+            val tracks = find(mediaItems)
+            val items = tracks.mapNotNull { it?.toMediaItem() }
+            if (startIndex == C.INDEX_UNSET || items.isEmpty()) {
+                MediaSession.MediaItemsWithStartPosition(items, C.INDEX_UNSET, C.TIME_UNSET)
+            } else {
+                val index = startIndexWithoutNulls(tracks, startIndex)
+                // If the requested track is gone, its replacement starts where it was left.
+                val position = if (tracks.getOrNull(startIndex) != null) {
+                    startPositionMs
+                } else {
+                    tracks.filterNotNull()[index].startPositionMs
+                }
+                MediaSession.MediaItemsWithStartPosition(items, index, position)
+            }
+        }
+
+        /** The library's track for each requested item, or null where it has none. */
+        private suspend fun find(mediaItems: List<MediaItem>): List<Track?> {
+            val ids = mediaItems.map { it.mediaId.toLongOrNull() }
+            val byId = library.getTracks(ids.filterNotNull()).associateBy { it.id }
+            return ids.map { byId[it] }
         }
 
         // Play was asked for with nothing loaded: offer the last track where it was left.
