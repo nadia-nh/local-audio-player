@@ -1,18 +1,18 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 12 of [PLAN.md](PLAN.md) and a change to how the queue resumes (commit `6fa97e9`).
+State as of 2026-12-05, after step 13 of [PLAN.md](PLAN.md).
 
 ## Where things stand
 
 | Steps | State |
 | --- | --- |
-| 1–3, 5–12 | Done and ticked |
+| 1–3, 5–13 | Done and ticked |
 | 4 (playback service) | Built and checked on the emulator. **Real-phone check not run** |
-| 13 | Not started |
+| Device checks under "Testing" | **Not run** |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
-Tests: 9 unit tests for the domain (fakes and `Track`), 13 for `LibraryViewModel` and 12 instrumented database tests. The controller, service, file reading, repository and Compose screens have no automated tests.
+Tests: 14 unit tests for the domain, 13 for `LibraryViewModel`, 3 for the error messages and 12 instrumented database tests. The controller, service, file reading, repository and Compose screens have no automated tests.
 
 ## Decisions you approved
 
@@ -99,6 +99,25 @@ These weren't spelled out in the plan, so change any you disagree with.
 - The queue returns to saved positions when it moves on by itself, or with next or previous. A looping track still starts over.
 - "Previous" more than a few seconds into a track restarts it, which saves 0 for that track. A second press goes back.
 
+### Failure cases
+
+- A missing or inaccessible file says "File missing or no access. Import it again." A damaged, empty or unsupported one says "Damaged or unsupported file." Other errors show the Media3 code.
+- **The queue stops at a file that can't be played.** It doesn't skip to the next one.
+- A failed track keeps its saved position, and importing the file again restores access.
+- A track removed from the library but already queued still plays when the queue reaches it.
+- If a track is gone before its queue starts, the next one plays instead (or the previous one, at the end), from its own saved position.
+
+What was run on the emulator, with no crashes:
+
+| Case | Result |
+| --- | --- |
+| Deleted file tapped, or reached by the queue | Error shown; another track then plays |
+| Random bytes or an empty file | Imports with duration 00:00; error on play |
+| No read access | Error shown; re-import restored playback at the saved position. **Simulated** by pointing a database row at a file that was never granted |
+| Headset play with the last file deleted | Error shown, service stays in the foreground (watched for about a minute) |
+| File deleted while playing | Kept playing, also after a seek. Only tried with a one-minute file |
+| Unknown ID in a queue | The right track played. **Simulated** with a temporary change to the controller |
+
 ## Challenges
 
 | Problem | What happened | Outcome |
@@ -112,6 +131,7 @@ These weren't spelled out in the plan, so change any you disagree with.
 | Network permission check proved little | Nothing requested network access at step 3 | Compared builds with Media3, with and without the removal rules |
 | Lock screen unavailable | Disabled on the emulator | Enabled with your OK, then restored |
 | Finished tracks saved at their end | Choosing another track after one had finished stored its end position. Seen on the emulator | The saver remembers that the track ended. The start-over rule above also covers it |
+| Resource build failure | An unescaped apostrophe in a new string stopped the build with a `Failed to flatten XML` error | Renamed the string and removed the apostrophe |
 | Emulator froze briefly after reboot | "System UI isn't responding" | Emulator issue; choosing Wait cleared it |
 
 ### Mistakes on my side
@@ -133,15 +153,14 @@ These weren't spelled out in the plan, so change any you disagree with.
 ### Known limits and risks
 
 - **Saved access is capped.** From my knowledge of Android, not tested here: 512 items on Android 11+ and 128 before, oldest dropped first. Each singly picked file uses one; a folder uses one in total. Moving a track to a new URI doesn't release the old one.
-- **Possible wrong track:** the service drops IDs it can't find, which would shift the start index. Found by reading the code; not reproduced (step 13).
 - **No import progress or result message.** Skipped files go unreported.
 - **Removing a track keeps its saved file access**, which counts toward the cap above.
-- **A removed track can stay in the current queue** (step 13 should cover it with the other missing-track cases).
 - **For the UI pass:** the name field in the category dialogs isn't focused automatically.
-- **Resuming a missing file is untested.** The service could start with nothing to show, which Android treats as a crash (step 13).
 - **No resume card after a reboot.** The plan doesn't ask for one.
 - **A track the queue moves to may be heard from its start for a moment** before jumping to its saved position, which is read from the database first. Not judged by ear.
-- **Playback errors show as raw Media3 codes** in both players, and have not been triggered in testing (step 13).
+- **Errors appear only in the app.** The notification and lock-screen controls don't show them.
+- **Play on a failed track fails again** until the file is back. Stop clears it.
+- **The playback service has no automated tests**, including where a queue starts inside it.
 - **Lint warnings:** backup rules, the exported service (expected for Media3) and `toUri` and preference-editing suggestions.
 - **For the UI pass:** icons instead of text buttons, and a look at the player layout.
 
