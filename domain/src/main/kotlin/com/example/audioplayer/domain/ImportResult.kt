@@ -11,6 +11,8 @@ data class ImportResult(
     val alreadyThere: Int = 0,
     /** Files that could not be used: playlists, files that cannot be opened, or no access. */
     val skipped: Int = 0,
+    /** True if the import stopped on an error, so the counts above may be short. */
+    val failed: Boolean = false,
 ) {
-    val isEmpty: Boolean get() = added == 0 && alreadyThere == 0 && skipped == 0
+    val isEmpty: Boolean get() = !failed && added == 0 && alreadyThere == 0 && skipped == 0
 }
