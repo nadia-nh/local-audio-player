@@ -12,18 +12,15 @@ import com.example.audioplayer.domain.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val library: LibraryRepository,
@@ -35,18 +32,44 @@ class LibraryViewModel @Inject constructor(
 
     private val openFolder = MutableStateFlow<OpenFolder?>(null)
 
-    private data class Content(
+    /**
+     * What the library screen shows, apart from playback. It is worked out when the library, the
+     * filter or the open folder changes, and not with every tick of the player, which comes twice
+     * a second. The lists in it are the same instances until then.
+     */
+    private data class Shown(
+        val categories: List<Category>,
+        val counts: FilterCounts,
         val filter: CategoryFilter,
         val tracks: List<Track>,
+        val folders: List<FolderTile>,
+        val openFolder: OpenFolder?,
         val lastPlayed: Track?,
     )
 
-    // The filter travels with its tracks, so the screen never pairs one with the other's list.
-    // The last played track is read again whenever the library changes, which includes each
-    // saved position.
-    private val content = filter.flatMapLatest { selected ->
-        library.observeTracks(selected).map { Content(selected, it, library.getLastPlayed()) }
-    }
+    // One list of every track, which the filter and the open folder then choose from, so that a
+    // saved position makes one query and the filter and its tracks always match. Counts are of
+    // the open folder's tracks, or of the whole library on the home screen. The last played track
+    // is read again whenever the library changes, which includes each saved position.
+    private val shown = combine(
+        library.observeCategories(),
+        library.observeTracks(CategoryFilter.All),
+        library.observeTrackCategories(),
+        filter,
+        openFolder,
+    ) { categories, all, categoryIds, selected, open ->
+        val inScope = if (open == null) all else all.filter { it.folder?.key == open.key }
+        val matching = tracksMatching(all, categoryIds, selected)
+        Shown(
+            categories = categories,
+            counts = filterCounts(inScope, categoryIds),
+            filter = selected,
+            tracks = if (open == null) matching else matching.filter { it.folder?.key == open.key },
+            folders = folderTiles(matching),
+            openFolder = open,
+            lastPlayed = null,
+        )
+    }.map { it.copy(lastPlayed = library.getLastPlayed()) }
 
     // The loaded track, looked up when it changes, for its picture. It trails the state by a
     // moment, so it is only paired with a state that is about the same track.
@@ -57,18 +80,6 @@ class LibraryViewModel @Inject constructor(
         },
     ) { state, track -> state to track?.takeIf { it.id == state.trackId } }
 
-    // The categories, with how many tracks each chip would show: those in the open folder, or in
-    // the whole library on the home screen.
-    private val chips = combine(
-        library.observeCategories(),
-        library.observeTracks(CategoryFilter.All),
-        library.observeTrackCategories(),
-        openFolder,
-    ) { categories, all, categoryIds, open ->
-        val scope = if (open == null) all else all.filter { it.folder?.key == open.key }
-        categories to filterCounts(scope, categoryIds)
-    }
-
     // The import that is running, and what the last one did until the screen has said so.
     private val importProgress = MutableStateFlow<ImportProgress?>(null)
     private val importResult = MutableStateFlow<ImportResult?>(null)
@@ -78,28 +89,27 @@ class LibraryViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<LibraryUiState> = combine(
-        chips,
-        content,
+        shown,
         playbackWithTrack,
         overlays,
-        openFolder,
-    ) { (categories, counts), (selected, tracks, lastPlayed), (playback, playing), overlay, open ->
-        val (editing, importing, imported) = overlay
+    ) { library, (playback, playing), (editing, importing, imported) ->
         LibraryUiState(
             isLoading = false,
-            categories = categories,
-            counts = counts,
-            filter = selected,
-            tracks = if (open == null) tracks else tracks.filter { it.folder?.key == open.key },
-            folders = folderTiles(tracks),
-            openFolder = open,
+            categories = library.categories,
+            counts = library.counts,
+            filter = library.filter,
+            tracks = library.tracks,
+            folders = library.folders,
+            openFolder = library.openFolder,
             playback = playback,
             playingTrack = playing,
             editor = editing,
             importProgress = importing,
             importResult = imported,
-            continueTrack = lastPlayed.takeIf {
-                open == null && selected == CategoryFilter.All && playback.trackId == null
+            continueTrack = library.lastPlayed.takeIf {
+                library.openFolder == null &&
+                    library.filter == CategoryFilter.All &&
+                    playback.trackId == null
             }?.takeIf { it.playedFraction > 0f },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
