@@ -6,6 +6,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -36,6 +37,7 @@ import kotlinx.coroutines.launch
 class PlaybackService : MediaSessionService() {
     @Inject lateinit var library: LibraryRepository
     @Inject lateinit var lastPlayed: LastPlayedStore
+    @Inject lateinit var speedStore: SpeedStore
     @Inject lateinit var appController: Lazy<Media3PlaybackController>
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope // outlives the service
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -57,6 +59,13 @@ class PlaybackService : MediaSessionService() {
             .setSeekBackIncrementMs(SKIP_MS)
             .setSeekForwardIncrementMs(SKIP_MS)
             .build()
+        // The speed is kept between runs, and saved when it changes, from here or from a controller.
+        player.setPlaybackSpeed(speedStore.speed)
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+                speedStore.speed = playbackParameters.speed
+            }
+        })
 
         val positionSaver = PositionSaver(player, library, lastPlayed, appScope)
         player.addListener(positionSaver)
