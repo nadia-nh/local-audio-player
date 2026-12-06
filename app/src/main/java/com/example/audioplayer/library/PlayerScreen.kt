@@ -52,6 +52,13 @@ import androidx.compose.ui.unit.dp
 import com.example.audioplayer.R
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
+import kotlin.math.abs
+import kotlinx.coroutines.delay
+
+// How close the player's position must be to where a seek was dropped to count as arrived, and
+// how long to wait for it before following the player again.
+private const val SEEK_ARRIVED_MS = 1_500L
+private const val SEEK_WAIT_MS = 1_000L
 
 private val MaxCover = 320.dp
 private val MinCover = 120.dp
@@ -223,7 +230,10 @@ private fun Controls(
     }
 }
 
-/** Follows the player, except while being dragged. Seeks when the drag ends. */
+/**
+ * Follows the player, except while being dragged. Seeks when the drag ends, and then stays where
+ * it was dropped until the player has got there, so that it doesn't jump back for a moment.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) {
@@ -235,8 +245,22 @@ private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) 
         )
     }
     var isDragging by remember(slider) { mutableStateOf(false) }
-    LaunchedEffect(slider, positionMs, isDragging) {
-        if (!isDragging) slider.value = positionMs.toFloat()
+    var seekedTo by remember(slider) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(slider, positionMs, isDragging, seekedTo) {
+        val target = seekedTo
+        when {
+            isDragging -> Unit
+            target == null -> slider.value = positionMs.toFloat()
+            // Arrived: follow the player again.
+            abs(positionMs - target) <= SEEK_ARRIVED_MS -> seekedTo = null
+        }
+    }
+    // A seek that never arrives, such as one that failed, is given up on.
+    LaunchedEffect(seekedTo) {
+        if (seekedTo != null) {
+            delay(SEEK_WAIT_MS)
+            seekedTo = null
+        }
     }
 
     Column {
@@ -248,7 +272,9 @@ private fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) 
             },
             enabled = durationMs > 0,
             onValueChangeFinished = {
-                onSeek(slider.value.toLong())
+                val target = slider.value.toLong()
+                onSeek(target)
+                seekedTo = target
                 isDragging = false
             },
         )
