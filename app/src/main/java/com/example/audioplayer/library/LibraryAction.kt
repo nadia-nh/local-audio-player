@@ -1,6 +1,7 @@
 package com.example.audioplayer.library
 
 import com.example.audioplayer.domain.CategoryFilter
+import com.example.audioplayer.domain.SleepTimer
 
 /** Everything the user can ask the library screen to do. */
 sealed interface LibraryAction {
@@ -28,4 +29,7 @@ sealed interface LibraryAction {
     data class Seek(val positionMs: Long) : LibraryAction
     data object ToggleLoop : LibraryAction
     data class SetSpeed(val speed: Float) : LibraryAction
+
+    /** A null [timer] turns the running one off. */
+    data class SetSleepTimer(val timer: SleepTimer?) : LibraryAction
 }

@@ -5,6 +5,7 @@ import com.example.audioplayer.domain.FakeLibraryRepository
 import com.example.audioplayer.domain.FakePlaybackController
 import com.example.audioplayer.domain.ImportProgress
 import com.example.audioplayer.domain.ImportResult
+import com.example.audioplayer.domain.SleepTimer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -244,6 +245,18 @@ class LibraryViewModelTest {
         viewModel.onAction(LibraryAction.SetSpeed(1.5f))
 
         assertEquals(1.5f, viewModel.uiState.value.playback.speed, 0f)
+    }
+
+    @Test
+    fun aSleepTimerIsStartedAndTurnedOff() = runTest {
+        val viewModel = observedViewModel()
+        assertNull(viewModel.uiState.value.playback.sleepTimer)
+
+        viewModel.onAction(LibraryAction.SetSleepTimer(SleepTimer.After(30)))
+        assertEquals(30 * 60_000L, viewModel.uiState.value.playback.sleepTimer?.remainingMs)
+
+        viewModel.onAction(LibraryAction.SetSleepTimer(null))
+        assertNull(viewModel.uiState.value.playback.sleepTimer)
     }
 
     @Test

@@ -135,6 +135,7 @@ class LibraryViewModel @Inject constructor(
             is LibraryAction.Seek -> player.seekTo(action.positionMs)
             LibraryAction.ToggleLoop -> player.toggleLoop()
             is LibraryAction.SetSpeed -> player.setSpeed(action.speed)
+            is LibraryAction.SetSleepTimer -> player.setSleepTimer(action.timer)
         }
     }
 
