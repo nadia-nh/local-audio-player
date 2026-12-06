@@ -24,6 +24,7 @@ An offline Android app: import local audio, sort it into your own categories, an
 | Loop | Toggle on the player | Loops the current track only |
 | Queue | Tapping a track queues the visible list, within the open folder | No manual reordering |
 | Resume | Position saved per track | Finished tracks restart from the beginning |
+| Settings | Color theme (7 presets or custom) and Light, Dark or System (added 2026-12-05) | A custom theme is an accent and a background, and looks the same in light and dark, so the switch is off for it |
 | Network | None | No `INTERNET` permission; no analytics or remote artwork |
 | Platform | Phone, portrait and landscape | Kotlin, Compose, minSdk 26, compile and target SDK 37 |
 
@@ -128,6 +129,14 @@ erDiagram
 - [x] **13. Failure cases and hardening.** Missing files, revoked grants, corrupt audio, then the device checks below.
   - Done when: a deleted file shows an error and playback does not crash.
   - Status: passed on the emulator. **The device checks below are still to run.**
+- [ ] **14. Theme colors.** Full light and dark color sets for the presets (Purple, the default look, then Blue, Teal, Green, Orange, Red, Pink), and one from a custom accent and background. No new library.
+  - Done when: contrast tests pass for every preset in light and dark, and for custom colors.
+- [ ] **15. Save and apply the theme.** Keep the choice in preferences, read before the first screen draws.
+  - Done when: it survives a force-close, and the default looks as it did.
+- [ ] **16. Settings page.** Gear icon on the library screen; preset circles and the Light, Dark or System switch.
+  - Done when: a change applies at once and rotation keeps the page open.
+- [ ] **17. Custom theme editor.** Hue, saturation and brightness sliders and a hex field per color, a preview, Save and Cancel; warn when the accent is hard to see, without changing it.
+  - Done when: custom colors survive a restart and rotation, and status bar icons stay visible.
 
 ## Reference code
 
