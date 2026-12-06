@@ -2,6 +2,15 @@ package com.example.audioplayer.library
 
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -54,7 +64,8 @@ import com.example.audioplayer.R
 import com.example.audioplayer.domain.Category
 import com.example.audioplayer.domain.CategoryFilter
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class Screen { Library, Player, Settings }
+
 @Composable
 fun LibraryScreen(
     state: LibraryUiState,
@@ -64,33 +75,90 @@ fun LibraryScreen(
     // Shown in place of the library, until it calls the function it is given.
     settings: @Composable (onClose: () -> Unit) -> Unit,
 ) {
-    var isManagingCategories by rememberSaveable { mutableStateOf(false) }
     var isPlayerOpen by rememberSaveable { mutableStateOf(false) }
     var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
-    val isImporting = state.importProgress != null
     // Held here, so that the grid and the list keep their place while the player or the settings
     // cover them.
     // Each folder's list starts at its top.
-    val openFolder = state.openFolder
     val gridState = rememberLazyGridState()
-    val listState = rememberSaveable(openFolder, saver = LazyListState.Saver) {
+    val listState = rememberSaveable(state.openFolder, saver = LazyListState.Saver) {
         LazyListState()
     }
 
-    if (isPlayerOpen && state.playback.trackId != null) {
-        PlayerScreen(
-            playback = state.playback,
-            track = state.playingTrack,
-            onAction = onAction,
-            onClose = { isPlayerOpen = false },
-        )
-        return
+    val screen = when {
+        isPlayerOpen && state.playback.trackId != null -> Screen.Player
+        isSettingsOpen -> Screen.Settings
+        else -> Screen.Library
     }
-    if (isSettingsOpen) {
-        settings { isSettingsOpen = false }
-        return
+    AnimatedContent(
+        targetState = screen,
+        transitionSpec = { screenTransition() },
+        label = "screen",
+    ) { shown ->
+        when (shown) {
+            Screen.Player -> PlayerScreen(
+                playback = state.playback,
+                track = state.playingTrack,
+                onAction = onAction,
+                onClose = { isPlayerOpen = false },
+            )
+            Screen.Settings -> settings { isSettingsOpen = false }
+            Screen.Library -> LibraryContent(
+                state = state,
+                onAction = onAction,
+                onImportFiles = onImportFiles,
+                onImportFolder = onImportFolder,
+                gridState = gridState,
+                listState = listState,
+                onOpenPlayer = { isPlayerOpen = true },
+                onClosePlayer = { isPlayerOpen = false },
+                onOpenSettings = { isSettingsOpen = true },
+            )
+        }
     }
+}
+
+private const val TransitionMs = 250
+
+/**
+ * The player slides up over the library and back down; the settings fade in. Whatever is leaving
+ * is drawn under what is arriving, except the player on its way out, which stays on top.
+ */
+private fun AnimatedContentTransitionScope<Screen>.screenTransition(): ContentTransform {
+    val enterPlayer = targetState == Screen.Player
+    val leavePlayer = initialState == Screen.Player
+    val enter = if (enterPlayer) {
+        slideInVertically(tween(TransitionMs)) { it } + fadeIn(tween(TransitionMs))
+    } else {
+        fadeIn(tween(TransitionMs))
+    }
+    val exit = if (leavePlayer) {
+        slideOutVertically(tween(TransitionMs)) { it } + fadeOut(tween(TransitionMs))
+    } else {
+        fadeOut(tween(TransitionMs))
+    }
+    return (enter togetherWith exit).apply {
+        targetContentZIndex = if (leavePlayer) -1f else 1f
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LibraryContent(
+    state: LibraryUiState,
+    onAction: (LibraryAction) -> Unit,
+    onImportFiles: () -> Unit,
+    onImportFolder: () -> Unit,
+    gridState: LazyGridState,
+    listState: LazyListState,
+    onOpenPlayer: () -> Unit,
+    onClosePlayer: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    var isManagingCategories by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val isImporting = state.importProgress != null
+    val openFolder = state.openFolder
 
     BackHandler(enabled = openFolder != null) { onAction(LibraryAction.CloseFolder) }
 
@@ -150,7 +218,7 @@ fun LibraryScreen(
                     ImportMenu(isImporting, onImportFiles, onImportFolder)
                     // On the home screen only, so a folder's name has more room.
                     if (openFolder == null) {
-                        IconButton(onClick = { isSettingsOpen = true }) {
+                        IconButton(onClick = onOpenSettings) {
                             Icon(Icons.Filled.Settings, stringResource(R.string.settings))
                         }
                     }
@@ -164,7 +232,7 @@ fun LibraryScreen(
                     playback = state.playback,
                     coverPath = state.playingTrack?.coverPath,
                     onTogglePlayPause = { onAction(LibraryAction.TogglePlayPause) },
-                    onOpen = { isPlayerOpen = true },
+                    onOpen = onOpenPlayer,
                 )
             }
         },
@@ -179,39 +247,47 @@ fun LibraryScreen(
         }
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             state.importProgress?.let { ImportBanner(it) }
-            when {
-                state.isLoading -> Unit
-                state.tracks.isEmpty() -> {
-                    chips()
-                    EmptyState(
-                        filter = state.filter,
-                        // A folder that has run out of tracks is not an empty library.
-                        isLibraryEmpty = openFolder == null && state.filter == CategoryFilter.All,
-                        canImport = !isImporting,
-                        onImportFiles = onImportFiles,
-                        onImportFolder = onImportFolder,
+            // The grid and a folder's list fade into one another.
+            AnimatedContent(
+                targetState = openFolder == null,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+                label = "folder",
+            ) { isHome ->
+                when {
+                    state.isLoading -> Unit
+                    state.tracks.isEmpty() -> Column {
+                        chips()
+                        EmptyState(
+                            filter = state.filter,
+                            // A folder that has run out of tracks is not an empty library.
+                            isLibraryEmpty = isHome && state.filter == CategoryFilter.All,
+                            canImport = !isImporting,
+                            onImportFiles = onImportFiles,
+                            onImportFolder = onImportFolder,
+                        )
+                    }
+                    isHome -> FolderGrid(
+                        folders = state.folders,
+                        gridState = gridState,
+                        onOpen = { onAction(LibraryAction.OpenFolder(it)) },
+                        continueTrack = state.continueTrack,
+                        onContinue = { onAction(LibraryAction.ContinueListening) },
+                        header = chips,
+                    )
+                    else -> TrackList(
+                        tracks = state.tracks,
+                        loadedTrackId = state.playback.trackId,
+                        listState = listState,
+                        onPlay = {
+                            // Playing from the list stays on the list.
+                            onClosePlayer()
+                            onAction(LibraryAction.PlayTrack(it))
+                        },
+                        onEdit = { onAction(LibraryAction.EditTrack(it)) },
+                        header = chips,
                     )
                 }
-                openFolder == null -> FolderGrid(
-                    folders = state.folders,
-                    gridState = gridState,
-                    onOpen = { onAction(LibraryAction.OpenFolder(it)) },
-                    continueTrack = state.continueTrack,
-                    onContinue = { onAction(LibraryAction.ContinueListening) },
-                    header = chips,
-                )
-                else -> TrackList(
-                    tracks = state.tracks,
-                    loadedTrackId = state.playback.trackId,
-                    listState = listState,
-                    onPlay = {
-                        // Playing from the list stays on the list.
-                        isPlayerOpen = false
-                        onAction(LibraryAction.PlayTrack(it))
-                    },
-                    onEdit = { onAction(LibraryAction.EditTrack(it)) },
-                    header = chips,
-                )
             }
         }
     }
