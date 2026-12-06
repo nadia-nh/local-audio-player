@@ -81,6 +81,10 @@ fun PlayerScreen(
                     }
                 },
                 actions = {
+                    SleepTimerMenu(
+                        status = playback.sleepTimer,
+                        onSelect = { onAction(LibraryAction.SetSleepTimer(it)) },
+                    )
                     SpeedMenu(
                         speed = playback.speed,
                         onSelect = { onAction(LibraryAction.SetSpeed(it)) },

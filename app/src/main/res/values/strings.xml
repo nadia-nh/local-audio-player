@@ -22,6 +22,15 @@
     <string name="import_already_there">%1$d already in the library</string>
     <string name="import_skipped">%1$d skipped</string>
     <string name="import_none">No audio files found</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_off">Turn off the timer</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="sleep_timer_end_of_track">End of this track</string>
+    <string name="sleep_timer_active_end">End of track</string>
+    <string name="sleep_timer_active">Sleep timer, %1$s left</string>
     <string name="speed_button">Playback speed, %1$s</string>
     <string name="continue_listening">Continue listening</string>
     <string name="continue_detail">%1$s · %2$s left</string>
