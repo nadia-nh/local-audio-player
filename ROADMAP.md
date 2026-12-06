@@ -109,6 +109,8 @@ Small, self-contained changes first, then the ones that touch the player, then t
 
 ### 27. Sleep timer
 
+- [x] **Done 2026-12-05.** `SleepTimer`, `SleepTimers`, `SleepTimerStatus`, `PlaybackState.sleepTimer`, `PlaybackController.setSleepTimer`; the timer runs in `PlaybackService` (custom commands in, session extras out; `SleepTimerProtocol` names them); a moon button in the player. Tests: 2 for the fake, 1 for the ViewModel, 3 for the countdown label. Checked on the emulator with a temporary 1-minute option (removed before committing): the countdown showed 0:58; with the screen off, playback paused at the minute and the timer cleared; "End of this track" on a track followed by another paused at its end instead of moving on; "Turn off the timer" kept playback going past the minute; the notification still has Back 30 s and Forward 30 s. **Not done or not seen:** the fade by ear, a long timer, a timer across a track change or rotation.
+
 - **Scope change:** also not in the MVP in the plan; approved on 2026-12-05.
 - **What:** a button in the full player opens a short list: Off, 15, 30, 45, 60 minutes, and "End of this track". While on, the player shows the time left, and a tap cancels it.
 - **Design:** the timer must work with the screen off, so it lives in the service, not in the screen. Default: it pauses (not stops) when it fires, fading the volume out over the last few seconds, so a headset play button resumes. "End of this track" pauses at the end of the current play-through, so with loop on it pauses instead of starting the track again. The timer isn't kept across the app being killed. `PlaybackState` gains the remaining time, or the controller exposes it as its own flow. If the device is paused when it fires, nothing happens.

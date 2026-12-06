@@ -10,11 +10,12 @@ An offline Android app for playing your own audio files. Import files or whole f
 - **Folders home screen.** A tile for each folder that holds audio, with a cover picture taken from `cover.jpg` or `folder.jpg` in the folder, or from a picture embedded in one of its tracks.
 - **Categories.** Create, rename and delete them, and put a track in as many as you like. Deleting a category keeps its tracks. A category filter narrows both the tiles and the open folder.
 - **Playback** with play, pause, stop, back and forward 30 seconds, a seek bar, and loop for the current track. Tapping a track queues the list you see. Playback continues with the screen off and can be controlled from the notification, lock screen and a headset.
-- **Resume.** The position is saved for every track, and the headset's play button restarts the last track where it stopped, even after the app was closed.
+- **Resume.** The position is saved for every track, and the headset's play button restarts the last track where it stopped, even after the app was closed. A "Continue listening" card on the home screen does the same from the app, and a thin bar on each partly played track shows how far it got.
+- **Playback speed** from 0.75× to 2×, kept between runs, and a **sleep timer** (15 to 60 minutes, or the end of the track) that fades out and pauses, also with the screen off.
 - **Failure handling.** A missing, unreadable or damaged file shows a message instead of crashing, and importing it again repairs it.
 - **Settings.** Seven color presets or a custom accent and background, with a Light, Dark or System switch.
 
-Not included: playlists, playback speed, sleep timer, search, A–B looping, a home screen widget, backup and export.
+Not included: playlists, search, A–B looping, a home screen widget, backup and export.
 
 ## Architecture
 
@@ -115,7 +116,7 @@ The playback service, file reading, the library repository and the Compose scree
 ## Known limits
 
 - Moving or deleting a file breaks its track until it is imported again.
-- No progress or result message while importing; skipped files go unreported.
+- An import shows progress and a result, but a skipped file is only counted, not listed.
 - Errors show in the app only, not in the notification.
 - The debug build starts slowly on the emulator, and the icon library makes the app bigger than it needs to be.
 - The package name `com.example.audioplayer` is a placeholder. Change it before any release.

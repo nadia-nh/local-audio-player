@@ -1,6 +1,6 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 to 26 are done.
+State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md) and all ten steps (18–27) of [ROADMAP.md](ROADMAP.md).
 
 ## Where things stand
 
@@ -21,11 +21,11 @@ State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are p
 | 24: landscape mini player | Done and checked on the emulator. Smaller gain than hoped, see below |
 | 25: transitions | Done. Navigation checked on the emulator; the motion itself was not seen (see below) |
 | 26: playback speed | Done and checked on the emulator, including a restart. Pitch not judged by ear |
-| 27: sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
+| 27: sleep timer | Done and checked on the emulator: countdown, pause with the screen off, end of track, cancel. The fade was not heard |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
-Tests: 19 unit tests for the domain, 3 for the speed labels, 26 for `LibraryViewModel`, 4 for the folder tiles, 4 for the filter counts, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 17 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
+Tests: 21 unit tests for the domain, 27 for `LibraryViewModel`, 4 for the folder tiles, 4 for the filter counts, 3 for the speed labels, 3 for the sleep timer label, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 17 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
 
 ## Decisions you approved
 
@@ -145,6 +145,16 @@ These weren't spelled out in the plan, so change any you disagree with.
 - One speed for every track, kept in preferences (`SpeedStore`). The service applies it when it starts and saves any change, so it holds after Stop and after the app is closed. Stop doesn't reset it.
 - The times shown are the file's own, not stretched, so at 2× the position runs twice as fast. The notification and lock screen have no speed control.
 
+### Sleep timer
+
+- **Added `setSleepTimer(SleepTimer?)` to `PlaybackController` and `sleepTimer` to `PlaybackState`** (beyond the original MVP scope; approved 2026-12-05).
+- Options: 15, 30, 45 and 60 minutes, and the end of the current track, from a moon button in the full player's top bar. While one runs, the button shows the time left (or "End of track") and the list offers to turn it off.
+- **It runs in the service**, so it works with the screen off. The controller starts and cancels it with custom session commands (`onConnect` now lists them) and reads it from the session extras, which hold the wall-clock time it fires.
+- A timer in minutes **fades the volume out over the last 5 seconds and pauses**, not stops, so the headset's play button resumes. The volume is put back to full either way.
+- The end-of-track timer uses ExoPlayer's pause at the end of each media item, so it also stops a looping track or one that would move to the next. It clears itself when it fires.
+- Starting a timer replaces a running one. Pausing by hand does not cancel it, and a timer that fires while paused does nothing. Stop ends it with the session. It is not kept if the app or service is killed.
+- No new dependency. The Media3 opt-in for `pauseAtEndOfMediaItems` and the connection result needed `@OptIn(UnstableApi::class)`, as lint requires.
+
 ### Resume
 
 - **A track left within one second of its end starts over** (`Track.startPositionMs`). Skipping past the end while paused leaves it just short, not finished.
@@ -223,6 +233,7 @@ What was run on the emulator, with no crashes:
 - **Removing a track keeps its saved file access**, which counts toward the cap above.
 - **A few states weren't looked at in the dark theme:** the empty library, an error in the player, and the rename and delete-category dialogs.
 - **Dialogs, menus, errors and the empty library weren't looked at in a custom theme.**
+- **The sleep timer's fade was not heard,** and a 60-minute run was not waited out. I used a temporary 1-minute option, removed before committing, and checked the pause from the media session. Rotation during a timer and a timer across a track change were not tried.
 - **The transitions were not watched in motion.** On the emulator I could only take stills before and after, so I checked that the player, the folder and settings open and close, Back works, and rotation with the player open keeps it. Whether the 250 ms slide looks right, and whether the outgoing folder list flickers as it fades (it briefly shows the home list's tracks), is for you to judge on a phone. Not tried with the animation scale off.
 - **In landscape the list still shows only about 2.5 rows with a track loaded**, until the top bar and chips scroll away. They take about 40% of the height, so the mini player is not the main cause.
 - **In landscape the editor's preview scrolls out of view** while you use the sliders.
@@ -248,7 +259,7 @@ What was run on the emulator, with no crashes:
 - **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. `DECISIONS.md` itself has been tracked in git since 2026-12-05.
 - **Builds:** `.\gradlew build -Pksp.incremental=false`. Database tests: `.\gradlew :data:connectedDebugAndroidTest -Pksp.incremental=false`. Check the build succeeded before committing or installing.
 - **Emulator:** `dev_phone`, API 37, lock screen disabled. Check the app's data before clearing or overwriting it. Ask before changing device settings.
-- **Next work:** [ROADMAP.md](ROADMAP.md), step 27 next. Not checked so far: a real phone, a long list, large system font sizes.
+- **Next work:** the roadmap is finished. Not checked so far: a real phone, a long list, large system font sizes, and the items under "Still to verify".
 - **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`.
 
 ### Not mine, still uncommitted
