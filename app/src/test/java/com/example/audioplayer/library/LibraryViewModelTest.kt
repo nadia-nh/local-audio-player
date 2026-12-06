@@ -5,6 +5,7 @@ import com.example.audioplayer.domain.FakeLibraryRepository
 import com.example.audioplayer.domain.FakePlaybackController
 import com.example.audioplayer.domain.ImportProgress
 import com.example.audioplayer.domain.ImportResult
+import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.SleepTimer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -217,6 +218,33 @@ class LibraryViewModelTest {
         viewModel.onAction(LibraryAction.ImportResultShown)
 
         assertNull(viewModel.uiState.value.importResult)
+    }
+
+    @Test
+    fun anImportThatFailsIsReportedAndAnotherCanStart() = runTest {
+        var failures = 1
+        val flaky = object : LibraryRepository by library {
+            override suspend fun import(
+                uris: List<String>,
+                onProgress: (ImportProgress) -> Unit,
+            ): ImportResult {
+                if (failures-- > 0) throw IllegalStateException("The disk is full")
+                return library.import(uris, onProgress)
+            }
+        }
+        val viewModel = LibraryViewModel(flaky, player)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        viewModel.onAction(LibraryAction.Import(listOf("content://a")))
+
+        assertEquals(ImportResult(failed = true), viewModel.uiState.value.importResult)
+        assertNull(viewModel.uiState.value.importProgress)
+
+        viewModel.onAction(LibraryAction.Import(listOf("content://a")))
+
+        assertEquals(1, viewModel.uiState.value.importResult?.added)
     }
 
     @Test

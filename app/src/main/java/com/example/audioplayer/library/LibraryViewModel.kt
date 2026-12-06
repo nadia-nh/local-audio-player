@@ -11,6 +11,7 @@ import com.example.audioplayer.domain.PlaybackController
 import com.example.audioplayer.domain.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -151,6 +152,11 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 importResult.value = import { importProgress.value = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // An import that fails must not end the app. What it stored before stays.
+                importResult.value = ImportResult(failed = true)
             } finally {
                 importProgress.value = null
             }
