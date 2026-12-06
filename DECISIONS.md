@@ -1,19 +1,20 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 13 of [PLAN.md](PLAN.md) and the UI pass.
+State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md).
 
 ## Where things stand
 
 | Steps | State |
 | --- | --- |
-| 1–3, 5–13 | Done and ticked |
+| 1–3, 5–17 | Done and ticked |
 | 4 (playback service) | Built and checked on the emulator. **Real-phone check not run** |
 | Device checks under "Testing" | **Not run** |
 | UI pass: icons, player, dialogs, folder tiles | Done and checked on the emulator, light and dark themes |
+| 14–17: color themes and the settings page | Done and checked on the emulator, including restart and rotation |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
-Tests: 14 unit tests for the domain, 17 for `LibraryViewModel`, 4 for the folder tiles, 3 for the error messages and 15 instrumented database tests. The controller, service, file reading, repository and Compose screens have no automated tests.
+Tests: 14 unit tests for the domain, 17 for `LibraryViewModel`, 4 for the folder tiles, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 15 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
 
 ## Decisions you approved
 
@@ -27,6 +28,8 @@ Tests: 14 unit tests for the domain, 17 for `LibraryViewModel`, 4 for the folder
 | Each track keeps its position when the queue moves to it, unlike the reference code | Moving on started it at 0 and overwrote the saved position |
 | Icons from `material-icons-extended` | Replaces the text buttons |
 | Home screen of folder tiles with local cover images, beyond the original MVP scope | Modelled on the Podcast Addict grid, with folders in place of podcasts |
+| Settings page for the app's colors, beyond the original MVP scope | Seven presets, and a custom theme of two colors: accent and background |
+| A Light, Dark or System switch | Added to the settings plan |
 
 ## Decisions I made
 
@@ -116,6 +119,15 @@ These weren't spelled out in the plan, so change any you disagree with.
 - The queue returns to saved positions when it moves on by itself, or with next or previous. A looping track still starts over.
 - "Previous" more than a few seconds into a track restarts it, which saves 0 for that track. A second press goes back.
 
+### Themes and settings
+
+- No new library. The color sets are worked out by the app's own code; contrast tests cover every preset and a sample of custom colors.
+- Purple is Material's default look. The light Orange theme's accent is a rust shade, darker than its circle, so that text stays readable.
+- A custom theme uses the chosen accent and background as given and works out the text colors. It looks the same in light and dark, so the mode switch is off while it is selected.
+- **A hard-to-see accent gets a warning, not a correction.** If saved, headings, the playing track's title and controls in that color are faint.
+- Presets and the mode apply at once. Custom colors apply on Save; Cancel or Back drops them.
+- The choice is kept in preferences, not the database, so it is read before the first screen draws.
+
 ### Failure cases
 
 - A missing or inaccessible file says "File missing or no access. Import it again." A damaged, empty or unsupported one says "Damaged or unsupported file." Other errors show the Media3 code.
@@ -173,8 +185,11 @@ What was run on the emulator, with no crashes:
 - **No import progress or result message.** Skipped files go unreported.
 - **Removing a track keeps its saved file access**, which counts toward the cap above.
 - **A few states weren't looked at in the dark theme:** the empty library, an error in the player, and the rename and delete-category dialogs.
+- **Dialogs, menus, errors and the empty library weren't looked at in a custom theme.**
+- **In landscape the editor's preview scrolls out of view** while you use the sliders.
+- **The startup screen was not checked** with a theme that differs from the phone's light or dark setting.
 - **The app is bigger:** the icon library took the unsigned release APK from 12.5 to 16.7 MB. Turning on code shrinking (R8) would remove the unused icons; not done or tested.
-- **Cold start of the debug build took about 4 s on the emulator.** Not compared with the build before the UI pass.
+- **Cold start of the debug build is slow on the emulator:** about 4 s after the UI pass, and 5–6 s after the settings work, measured differently. Not investigated.
 - **Folder import with cover images is only tried with a few small generated files.**
 - **No resume card after a reboot.** The plan doesn't ask for one.
 - **A track the queue moves to may be heard from its start for a moment** before jumping to its saved position, which is read from the database first. Not judged by ear.
