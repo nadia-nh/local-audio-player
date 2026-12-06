@@ -6,6 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import com.example.audioplayer.domain.PresetTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -97,6 +98,14 @@ class ColorSchemesTest {
         assertEquals(accent, colors.primary)
         assertEquals(background, colors.surface)
         assertEquals(background, colors.background)
+    }
+
+    @Test
+    fun anAccentCloseToTheBackgroundIsHardToSee() {
+        assertTrue(isHardToSee(Color.Yellow, Color.White))
+        assertTrue(isHardToSee(Color(0xFF102030), Color.Black))
+        assertFalse(isHardToSee(Color.Yellow, Color.Black))
+        assertFalse(isHardToSee(Color.Blue, Color.White))
     }
 
     /** Black, white, greys and strong colors: every mix of five levels of red, green and blue. */

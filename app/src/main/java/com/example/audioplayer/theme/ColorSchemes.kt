@@ -143,6 +143,10 @@ fun customColorScheme(accent: Color, background: Color): ColorScheme {
     )
 }
 
+/** Whether things drawn in [accent] would be hard to make out on [background]. */
+fun isHardToSee(accent: Color, background: Color): Boolean =
+    contrast(accent, background) < SHAPE_CONTRAST
+
 /** How much two colors stand out from each other, from 1 to 21, as WCAG measures it. */
 fun contrast(first: Color, second: Color): Float {
     val a = first.luminance()
