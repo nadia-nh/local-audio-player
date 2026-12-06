@@ -1,6 +1,6 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 to 21 are done.
+State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 to 22 are done.
 
 ## Where things stand
 
@@ -16,7 +16,8 @@ State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are p
 | 19: "Continue listening" card | Done and checked on the emulator in portrait. Landscape not looked at |
 | 20: cover art in both players | Done and checked on the emulator, portrait and landscape |
 | 21: chip counts and empty states | Done and checked on the emulator in portrait, light theme |
-| 22–27: more UI changes, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
+| 22: categories button and dialog | Done and checked on the emulator in portrait, light theme |
+| 23–27: more UI changes, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
@@ -109,7 +110,8 @@ These weren't spelled out in the plan, so change any you disagree with.
 ### Category management
 
 - **Added `getCategoryIds(trackId)` to `LibraryRepository`.** The plan's contract had no way to show which categories a track is already in.
-- Categories are created, renamed and deleted from the label button in the top bar. A track's menu offers only assigning and removing. Categories apply to tracks, not folders.
+- Categories are created, edited and deleted from the "Categories" button in the top bar (a shapes icon inside a folder, where the folder's name needs the room). A track's menu offers only assigning and removing. Categories apply to tracks, not folders.
+- In the Categories dialog a row has one action: tapping it opens "Edit category". The red delete icon beside the pencil was removed because the two were easy to mix up; "Delete category" is now in the edit dialog, apart from Save and Cancel.
 - The name field takes focus when its dialog opens. Delete and Remove are red.
 - Names are trimmed and must be unique, ignoring case. This is enforced in the app, not the database.
 - Deleting a category and removing a track both ask first.
@@ -229,7 +231,7 @@ What was run on the emulator, with no crashes:
 - **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. `DECISIONS.md` itself has been tracked in git since 2026-12-05.
 - **Builds:** `.\gradlew build -Pksp.incremental=false`. Database tests: `.\gradlew :data:connectedDebugAndroidTest -Pksp.incremental=false`. Check the build succeeded before committing or installing.
 - **Emulator:** `dev_phone`, API 37, lock screen disabled. Check the app's data before clearing or overwriting it. Ask before changing device settings.
-- **Next work:** [ROADMAP.md](ROADMAP.md), step 22 next. Not checked so far: a real phone, a long list, large system font sizes.
+- **Next work:** [ROADMAP.md](ROADMAP.md), step 23 next. Not checked so far: a real phone, a long list, large system font sizes.
 - **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`.
 
 ### Not mine, still uncommitted

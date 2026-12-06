@@ -66,6 +66,7 @@ Small, self-contained changes first, then the ones that touch the player, then t
 
 ### 22. A clearer categories button and dialog
 
+- [x] **Done 2026-12-05.** On the home screen the top bar has a "Categories" text button; inside a folder it is a shapes icon, to leave the folder's name its room. In the dialog each row is one big edit target with a pencil, and the red delete icon is gone: "Delete category" is a red button in the edit dialog, below the name field and away from Save and Cancel, and it still asks first. The edit dialog is titled "Edit category". Checked on the emulator in portrait, light theme, up to the delete confirmation, which I cancelled. **Dark theme not looked at** (the rename and delete dialogs remain unchecked there).
 - **What:** the tag icon in the top bar is unclear and the red delete icons sit right beside the edit pencils in the Categories dialog.
 - **Design:** label the button ("Categories") or use a clearer icon with a text label; in the dialog, separate edit and delete (spacing, or delete only inside the edit step), keep the confirmation already asked before deleting.
 - **Touches:** `LibraryScreen.kt`, `CategoryDialogs.kt`, `strings.xml`.
