@@ -237,6 +237,16 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun theChosenSpeedIsInThePlaybackState() = runTest {
+        val viewModel = observedViewModel()
+        assertEquals(1f, viewModel.uiState.value.playback.speed, 0f)
+
+        viewModel.onAction(LibraryAction.SetSpeed(1.5f))
+
+        assertEquals(1.5f, viewModel.uiState.value.playback.speed, 0f)
+    }
+
+    @Test
     fun theLoadedTrackIsInTheStateForItsPicture() = runTest {
         fillFolders()
         val viewModel = observedViewModel()

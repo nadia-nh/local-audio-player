@@ -27,4 +27,5 @@ sealed interface LibraryAction {
     data object SkipForward : LibraryAction
     data class Seek(val positionMs: Long) : LibraryAction
     data object ToggleLoop : LibraryAction
+    data class SetSpeed(val speed: Float) : LibraryAction
 }

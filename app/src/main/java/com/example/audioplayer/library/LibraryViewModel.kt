@@ -134,6 +134,7 @@ class LibraryViewModel @Inject constructor(
             LibraryAction.SkipForward -> player.skipForward()
             is LibraryAction.Seek -> player.seekTo(action.positionMs)
             LibraryAction.ToggleLoop -> player.toggleLoop()
+            is LibraryAction.SetSpeed -> player.setSpeed(action.speed)
         }
     }
 
