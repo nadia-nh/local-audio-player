@@ -215,6 +215,27 @@ class LibraryDaoTest {
     }
 
     @Test
+    fun allLinksCanBeObserved() = runTest {
+        add("a", "b")
+        val (a, b) = allTracks()
+        val talks = categories.insert(CategoryEntity(name = "Talks"))
+        val music = categories.insert(CategoryEntity(name = "Music"))
+        categories.setForTrack(a.id, setOf(talks, music))
+        categories.setForTrack(b.id, setOf(music))
+
+        val links = categories.observeLinks().first()
+
+        assertEquals(
+            setOf(
+                TrackCategoryEntity(a.id, talks),
+                TrackCategoryEntity(a.id, music),
+                TrackCategoryEntity(b.id, music),
+            ),
+            links.toSet(),
+        )
+    }
+
+    @Test
     fun categoriesCanBeRenamed() = runTest {
         val id = categories.insert(CategoryEntity(name = "Talks"))
 

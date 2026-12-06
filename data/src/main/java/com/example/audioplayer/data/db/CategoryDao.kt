@@ -11,6 +11,10 @@ interface CategoryDao {
     @Query("SELECT * FROM categories ORDER BY name COLLATE NOCASE, id")
     fun observeAll(): Flow<List<CategoryEntity>>
 
+    /** Every track-and-category pair, for counting. */
+    @Query("SELECT * FROM track_category")
+    fun observeLinks(): Flow<List<TrackCategoryEntity>>
+
     @Query("SELECT categoryId FROM track_category WHERE trackId = :trackId")
     suspend fun idsForTrack(trackId: Long): List<Long>
 
