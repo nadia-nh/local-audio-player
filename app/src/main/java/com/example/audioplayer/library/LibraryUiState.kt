@@ -20,6 +20,8 @@ data class LibraryUiState(
     /** Null on the home screen, which shows [folders]. */
     val openFolder: OpenFolder? = null,
     val playback: PlaybackState = PlaybackState(),
+    /** The track [playback] is about, for its picture and folder. Null if it was removed. */
+    val playingTrack: Track? = null,
     /** Set while a track's categories are being edited. */
     val editor: TrackEditor? = null,
     /**

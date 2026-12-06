@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -44,13 +45,22 @@ class LibraryViewModel @Inject constructor(
         library.observeTracks(selected).map { Content(selected, it, library.getLastPlayed()) }
     }
 
+    // The loaded track, looked up when it changes, for its picture. It trails the state by a
+    // moment, so it is only paired with a state that is about the same track.
+    private val playbackWithTrack = combine(
+        player.state,
+        player.state.map { it.trackId }.distinctUntilChanged().map { id ->
+            id?.let { library.getTracks(listOf(it)).firstOrNull() }
+        },
+    ) { state, track -> state to track?.takeIf { it.id == state.trackId } }
+
     val uiState: StateFlow<LibraryUiState> = combine(
         library.observeCategories(),
         content,
-        player.state,
+        playbackWithTrack,
         editor,
         openFolder,
-    ) { categories, (selected, tracks, lastPlayed), playback, editing, open ->
+    ) { categories, (selected, tracks, lastPlayed), (playback, playing), editing, open ->
         LibraryUiState(
             isLoading = false,
             categories = categories,
@@ -59,6 +69,7 @@ class LibraryViewModel @Inject constructor(
             folders = folderTiles(tracks),
             openFolder = open,
             playback = playback,
+            playingTrack = playing,
             editor = editing,
             continueTrack = lastPlayed.takeIf {
                 open == null && selected == CategoryFilter.All && playback.trackId == null

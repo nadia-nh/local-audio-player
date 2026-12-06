@@ -171,6 +171,29 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun theLoadedTrackIsInTheStateForItsPicture() = runTest {
+        fillFolders()
+        val viewModel = observedViewModel()
+        assertNull(viewModel.uiState.value.playingTrack)
+
+        viewModel.onAction(LibraryAction.OpenFolder("content://course"))
+        viewModel.onAction(LibraryAction.PlayTrack(viewModel.uiState.value.tracks.last().id))
+
+        assertEquals("c", viewModel.uiState.value.playingTrack?.title)
+        assertEquals("course", viewModel.uiState.value.playingTrack?.folder?.name)
+
+        // It stays when the track is no longer listed, and goes when playback stops.
+        library.createCategory("Talks")
+        val talks = library.observeCategories().first().single()
+        viewModel.onAction(LibraryAction.SelectFilter(CategoryFilter.One(talks.id)))
+        assertEquals("c", viewModel.uiState.value.playingTrack?.title)
+
+        viewModel.onAction(LibraryAction.Stop)
+
+        assertNull(viewModel.uiState.value.playingTrack)
+    }
+
+    @Test
     fun theTracksPickedOnTheirOwnOpenLikeAFolder() = runTest {
         fillFolders()
         val viewModel = observedViewModel()
