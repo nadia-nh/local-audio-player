@@ -3,6 +3,9 @@ package com.example.audioplayer.library
 import com.example.audioplayer.domain.CategoryFilter
 import com.example.audioplayer.domain.FakeLibraryRepository
 import com.example.audioplayer.domain.FakePlaybackController
+import com.example.audioplayer.domain.ImportProgress
+import com.example.audioplayer.domain.ImportResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -192,6 +195,45 @@ class LibraryViewModelTest {
         assertEquals(2, viewModel.uiState.value.counts[CategoryFilter.All])
         viewModel.onAction(LibraryAction.SetTrackCategories(b.id, emptySet()))
         assertEquals(0, viewModel.uiState.value.counts[talks])
+    }
+
+    @Test
+    fun anImportShowsItsResultUntilTheScreenHasShownIt() = runTest {
+        library.unreadable += "content://bad"
+        library.import(listOf("content://a"))
+        val viewModel = observedViewModel()
+
+        viewModel.onAction(
+            LibraryAction.Import(listOf("content://a", "content://b", "content://bad")),
+        )
+
+        assertEquals(
+            ImportResult(added = 1, alreadyThere = 1, skipped = 1),
+            viewModel.uiState.value.importResult,
+        )
+        assertNull(viewModel.uiState.value.importProgress)
+
+        viewModel.onAction(LibraryAction.ImportResultShown)
+
+        assertNull(viewModel.uiState.value.importResult)
+    }
+
+    @Test
+    fun onlyOneImportRunsAtATime() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        library.importGate = gate
+        val viewModel = observedViewModel()
+
+        viewModel.onAction(LibraryAction.Import(listOf("content://a")))
+        assertEquals(ImportProgress(0, 0), viewModel.uiState.value.importProgress)
+
+        // Ignored, not queued.
+        viewModel.onAction(LibraryAction.Import(listOf("content://b")))
+        gate.complete(Unit)
+
+        assertEquals(listOf("a"), viewModel.titles)
+        assertNull(viewModel.uiState.value.importProgress)
+        assertEquals(1, viewModel.uiState.value.importResult?.added)
     }
 
     @Test
