@@ -3,6 +3,7 @@ package com.example.audioplayer.data.playback
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -22,7 +23,9 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.guava.await
@@ -42,7 +45,7 @@ class Media3PlaybackController @Inject constructor(
     // stop() releases the connection so the session can end; the next command makes a new one.
     private var connection: Deferred<MediaController>? = null
 
-    private fun connect() = connection ?: scope.async {
+    private fun connect(): Deferred<MediaController> = connection ?: scope.async {
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         MediaController.Builder(context, token)
             .setListener(object : MediaController.Listener {
@@ -57,7 +60,25 @@ class Media3PlaybackController @Inject constructor(
                 })
                 publish(c)
             }
-    }.also { connection = it }
+    }.also { attempt ->
+        connection = attempt
+        // A connection that failed is dropped, so that the next command makes a new one.
+        attempt.invokeOnCompletion { failure ->
+            if (failure != null && connection === attempt) connection = null
+        }
+    }
+
+    // The controller of a connection, or null if it could not be made. A failure is logged here
+    // and not thrown, as nothing above these coroutines could handle it.
+    private suspend fun controllerOf(attempt: Deferred<MediaController>): MediaController? =
+        try {
+            attempt.await()
+        } catch (e: Exception) {
+            // Only this coroutine being cancelled is passed on.
+            currentCoroutineContext().ensureActive()
+            Log.w(TAG, "Could not connect to the playback service", e)
+            null
+        }
 
     /** For playback started outside the app, which a controller released by [stop] can't see. */
     fun reconnect() {
@@ -69,7 +90,7 @@ class Media3PlaybackController @Inject constructor(
         scope.launch {
             while (isActive) {
                 // The position raises no events, so poll it while something is observing.
-                val c = connection?.await()
+                val c = connection?.let { controllerOf(it) }
                 // A running sleep timer counts down on screen even while paused.
                 val isTicking = c != null && (c.isPlaying || _state.value.sleepTimer != null)
                 if (c != null && isTicking && _state.subscriptionCount.value > 0) publish(c)
@@ -88,7 +109,7 @@ class Media3PlaybackController @Inject constructor(
 
     private fun command(block: MediaController.() -> Unit) {
         val target = connect()
-        scope.launch { target.await().block() }
+        scope.launch { controllerOf(target)?.block() }
     }
 
     override fun play(queue: List<Track>, startIndex: Int) = command {
@@ -113,7 +134,7 @@ class Media3PlaybackController @Inject constructor(
         val target = connection ?: return
         connection = null
         scope.launch {
-            target.await().run {
+            controllerOf(target)?.run {
                 pause()
                 seekTo(0L)
                 stop()
@@ -164,6 +185,10 @@ class Media3PlaybackController @Inject constructor(
             )
             else -> null
         }
+    }
+
+    private companion object {
+        const val TAG = "PlaybackController"
     }
 
     private fun publish(player: Player) {
