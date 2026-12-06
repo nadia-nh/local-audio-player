@@ -80,6 +80,12 @@ fun PlayerScreen(
                         Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.close))
                     }
                 },
+                actions = {
+                    SpeedMenu(
+                        speed = playback.speed,
+                        onSelect = { onAction(LibraryAction.SetSpeed(it)) },
+                    )
+                },
             )
         },
     ) { innerPadding ->

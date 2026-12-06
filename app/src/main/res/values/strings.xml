@@ -22,6 +22,7 @@
     <string name="import_already_there">%1$d already in the library</string>
     <string name="import_skipped">%1$d skipped</string>
     <string name="import_none">No audio files found</string>
+    <string name="speed_button">Playback speed, %1$s</string>
     <string name="continue_listening">Continue listening</string>
     <string name="continue_detail">%1$s · %2$s left</string>
     <string name="back">Back</string>
