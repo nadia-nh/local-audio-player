@@ -1,6 +1,6 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 to 25 are done.
+State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 to 26 are done.
 
 ## Where things stand
 
@@ -20,11 +20,12 @@ State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are p
 | 23: import progress and result | Done. The result message was checked on the emulator; the progress banner was not seen (too fast) |
 | 24: landscape mini player | Done and checked on the emulator. Smaller gain than hoped, see below |
 | 25: transitions | Done. Navigation checked on the emulator; the motion itself was not seen (see below) |
-| 26–27: playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
+| 26: playback speed | Done and checked on the emulator, including a restart. Pitch not judged by ear |
+| 27: sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
-Tests: 18 unit tests for the domain, 25 for `LibraryViewModel`, 4 for the folder tiles, 4 for the filter counts, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 17 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
+Tests: 19 unit tests for the domain, 3 for the speed labels, 26 for `LibraryViewModel`, 4 for the folder tiles, 4 for the filter counts, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 17 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
 
 ## Decisions you approved
 
@@ -137,6 +138,13 @@ These weren't spelled out in the plan, so change any you disagree with.
 - Tapping the media notification opens the app where you left it. The service now sets a session activity from the app's launch intent.
 - While the player is open, the library's scroll position is kept (by design; not tested with a long list).
 
+### Playback speed
+
+- **Added `setSpeed(Float)` to `PlaybackController` and `speed` to `PlaybackState`** (a contract change, beyond the original MVP scope; approved 2026-12-05).
+- Six speeds, from 0.75× to 2×, in a button in the full player's top bar. ExoPlayer keeps the pitch.
+- One speed for every track, kept in preferences (`SpeedStore`). The service applies it when it starts and saves any change, so it holds after Stop and after the app is closed. Stop doesn't reset it.
+- The times shown are the file's own, not stretched, so at 2× the position runs twice as fast. The notification and lock screen have no speed control.
+
 ### Resume
 
 - **A track left within one second of its end starts over** (`Track.startPositionMs`). Skipping past the end while paused leaves it just short, not finished.
@@ -240,7 +248,7 @@ What was run on the emulator, with no crashes:
 - **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. `DECISIONS.md` itself has been tracked in git since 2026-12-05.
 - **Builds:** `.\gradlew build -Pksp.incremental=false`. Database tests: `.\gradlew :data:connectedDebugAndroidTest -Pksp.incremental=false`. Check the build succeeded before committing or installing.
 - **Emulator:** `dev_phone`, API 37, lock screen disabled. Check the app's data before clearing or overwriting it. Ask before changing device settings.
-- **Next work:** [ROADMAP.md](ROADMAP.md), step 26 next. Not checked so far: a real phone, a long list, large system font sizes.
+- **Next work:** [ROADMAP.md](ROADMAP.md), step 27 next. Not checked so far: a real phone, a long list, large system font sizes.
 - **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`.
 
 ### Not mine, still uncommitted

@@ -98,6 +98,8 @@ Small, self-contained changes first, then the ones that touch the player, then t
 
 ### 26. Playback speed
 
+- [x] **Done 2026-12-05.** `PlaybackSpeeds`, `PlaybackState.speed`, `PlaybackController.setSpeed`, a `SpeedStore` in preferences that the service reads on start and updates on change, and a button in the player's top bar with the six speeds. Tests: 1 for the fake, 1 for the ViewModel, 3 for the labels. Checked on the emulator: at 2× the media session position advanced 18.1 s in 9.0 s of wall time (2.01×), and 2× was still set after a force-close and relaunch; set back to 1× afterwards. **Pitch quality not judged by ear, and a track change and loop at a non-normal speed were not tried** (the speed lives in the player, so I expect them to hold). The lock-screen buttons were not re-tested.
+
 - **Scope change:** the plan listed this as not in the MVP. You approved it on 2026-12-05.
 - **What:** a speed button in the full player (and a simple list: 0.75×, 1×, 1.25×, 1.5×, 1.75×, 2×).
 - **Design:** `Player.setPlaybackParameters` on the service's ExoPlayer, which keeps the pitch by default. `PlaybackController` gains `setSpeed(Float)`, and `PlaybackState` gains `speed` (default 1f). The speed applies to every track, not per track. It is kept in preferences so it survives a restart, and the service sets it when it starts. Stop doesn't reset it. The position and duration shown stay in the file's time, not stretched time; the "time left" text isn't adjusted. Contract changes, so the fakes change too.
