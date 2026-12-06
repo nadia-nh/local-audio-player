@@ -1,6 +1,6 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md) and all ten steps (18–27) of [ROADMAP.md](ROADMAP.md).
+State as of 2026-12-06 (the work was done on 2026-12-05), after step 17 of [PLAN.md](PLAN.md) and all ten steps (18–27) of [ROADMAP.md](ROADMAP.md).
 
 ## Where things stand
 
@@ -225,6 +225,7 @@ What was run on the emulator, with no crashes:
 - Every device check listed under "Testing" in the plan.
 - Playback without `ACCESS_NETWORK_STATE` on a physical device.
 - Resuming from a real headset, including after a long pause. Only emulated key presses so far.
+- On a phone, from steps 18 to 27: how the transitions look, the sleep timer's fade and a long timer, the pitch at other speeds, a large real import with its progress banner, and the new screens in dark and custom themes and in landscape.
 
 ### Known limits and risks
 
@@ -255,12 +256,12 @@ What was run on the emulator, with no crashes:
 
 ## Working notes (for picking this up again)
 
-- **Process:** one plan step at a time, then report and wait for approval. Commits of about two or three files. Tick a step only when its check has passed; manual or physical-device checks are yours to run.
+- **Process:** one plan step at a time, then report and wait for approval. For steps 19 to 27 you asked me to build them all in one go, so I did, with a commit set and a docs update per step. Commits of about two or three files. Tick a step only when its check has passed; manual or physical-device checks are yours to run.
 - **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. `DECISIONS.md` itself has been tracked in git since 2026-12-05.
 - **Builds:** `.\gradlew build -Pksp.incremental=false`. Database tests: `.\gradlew :data:connectedDebugAndroidTest -Pksp.incremental=false`. Check the build succeeded before committing or installing.
 - **Emulator:** `dev_phone`, API 37, lock screen disabled. Check the app's data before clearing or overwriting it. Ask before changing device settings.
 - **Next work:** the roadmap is finished. Not checked so far: a real phone, a long list, large system font sizes, and the items under "Still to verify".
-- **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`.
+- **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`. The speed and sleep timer were checked from the media session's position and state (a temporary 1-minute timer option, removed afterwards). Screenshots were taken with `adb exec-out screencap`, which is too slow to catch an animation. Auto-rotate on the emulator is left locked to portrait.
 
 ### Not mine, still uncommitted
 

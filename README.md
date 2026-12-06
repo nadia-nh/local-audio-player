@@ -2,7 +2,7 @@
 
 An offline Android app for playing your own audio files. Import files or whole folders, sort them into categories you create, and listen with the screen off. It needs no account and has no internet permission.
 
-**Status:** all steps of [PLAN.md](PLAN.md) are built and were checked on an emulator (Android 17, API 37). Nothing has run on a physical phone yet; the device checks are listed [below](#what-is-not-verified).
+**Status:** all steps of [PLAN.md](PLAN.md) and of the follow-up [ROADMAP.md](ROADMAP.md) are built and were checked on an emulator (Android 17, API 37). Nothing has run on a physical phone yet; the device checks are listed [below](#what-is-not-verified).
 
 ## What it does
 
@@ -56,7 +56,7 @@ flowchart TD
 
 ### Two sources of truth
 
-The player inside the service is the only source of truth for playback, and Room is the only source of truth for the library. `PlaybackState` lives in memory and is never stored. Theme settings live in preferences, not the database, so they can be read before the first screen draws.
+The player inside the service is the only source of truth for playback, and Room is the only source of truth for the library. `PlaybackState` lives in memory and is never stored. Theme settings, the last track and the playback speed live in preferences, not the database, so they can be read before the first screen draws or before the player exists. The sleep timer runs in the service too, so it works with the screen off; the app starts and cancels it with custom session commands and reads it back from the session's extras.
 
 ## Decisions worth knowing
 
@@ -76,6 +76,9 @@ The player inside the service is the only source of truth for playback, and Room
 | Stop ends the media session | Stop goes back to 0:00 and the service shuts down, so nothing keeps reacting to headset buttons |
 | The queue stops at a file it can't play | It does not skip silently, so you see which file failed |
 | Only the last track is resumed, not its queue | Keeps resume simple. Loop isn't remembered either |
+| One playback speed for every track, kept in preferences | The service applies it when it starts and saves any change, so it survives Stop and a restart |
+| The sleep timer lives in the service and pauses, not stops | It must work with the screen off, and a headset's play button should resume. Timers in minutes fade out over the last 5 seconds |
+| Chip counts follow the open folder | A chip never promises more tracks than the folder holds |
 | Colors are worked out by the app's own code | No color library. Contrast tests cover every preset in light and dark, and sample custom colors |
 | A hard-to-see custom accent gets a warning, not a correction | The colors you choose are the colors you get |
 | `material-icons-extended` | Replaced text buttons. It adds about 4 MB to an unsigned release build until code shrinking is turned on |
@@ -98,7 +101,7 @@ Install on a connected device or emulator:
 
 ### Tests
 
-- Unit tests run with `build` or `.\gradlew test`: the domain and its fakes, both ViewModels, the folder grouping, the error messages and the color schemes.
+- Unit tests run with `build` or `.\gradlew test`: the domain and its fakes, both ViewModels, the folder grouping, the filter counts, the speed and sleep timer labels, the error messages and the color schemes.
 - Database and settings tests need a device or emulator:
 
 ```powershell
@@ -110,6 +113,7 @@ The playback service, file reading, the library repository and the Compose scree
 ## What is not verified
 
 - **A real phone.** Playback for 60 minutes with the screen off on battery, swiping the app from recents, a phone call, another media app, unplugged headphones, resuming from a headset after a 15 minute pause, and the Android 17 background-audio hardening (`adb shell cmd audio set-enable-hardening throw`, then `disable`) are all still to run. See "Testing" in [PLAN.md](PLAN.md).
+- **Things not seen on the emulator:** the screen and folder transitions in motion, the sleep timer's fade, the import progress banner (an import was too fast to catch it), and the pitch at other speeds. A long sleep timer, and the new screens in dark and custom themes, were not tried.
 - **Airplane mode** on a device, with the network permissions removed.
 - **Large libraries.** Importing a big folder, and the cap Android puts on saved file access (about 512 items on current versions, not tested here).
 
@@ -126,4 +130,5 @@ The playback service, file reading, the library repository and the Compose scree
 | File | What it is |
 | --- | --- |
 | [PLAN.md](PLAN.md) | The original plan, the 17 implementation steps and their status |
+| [ROADMAP.md](ROADMAP.md) | The ten follow-up steps (18 to 27): UI changes, playback speed and the sleep timer, each with its design and what was checked |
 | [DECISIONS.md](DECISIONS.md) | Decisions, challenges, mistakes and open items |
