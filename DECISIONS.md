@@ -1,6 +1,6 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 to 24 are done.
+State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 to 25 are done.
 
 ## Where things stand
 
@@ -19,7 +19,8 @@ State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are p
 | 22: categories button and dialog | Done and checked on the emulator in portrait, light theme |
 | 23: import progress and result | Done. The result message was checked on the emulator; the progress banner was not seen (too fast) |
 | 24: landscape mini player | Done and checked on the emulator. Smaller gain than hoped, see below |
-| 25–27: transitions, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
+| 25: transitions | Done. Navigation checked on the emulator; the motion itself was not seen (see below) |
+| 26–27: playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
@@ -128,7 +129,7 @@ These weren't spelled out in the plan, so change any you disagree with.
 
 - A mini player (progress, title, time, play/pause) sits under the library while a track is loaded. Tapping it opens the full player.
 - The mini player's progress bar is 6 dp, runs to the edges, and has a visible track in the outline color, with no gap or stop dot. The title is a larger, semibold style, with 24 dp padding on the left and 20 dp on the right. In landscape that took about 23% of the screen height, so in landscape it is now one line (title with the time beside it), with a 40 dp picture and 4 dp padding; it takes about 21%. Most of what is left is the progress bar and the system navigation bar, which stay. Portrait is as before.
-- The full player is a screen over the library, not a bottom sheet or a navigation destination. The down arrow or Back returns. No navigation library was added.
+- The full player is a screen over the library, not a bottom sheet or a navigation destination. The down arrow or Back returns. It slides up over the library in 250 ms and back down; the settings page fades in; the folder grid and a folder's list cross-fade in 150 ms. These are Compose's `AnimatedContent`, with no new library, and they follow the system animation scale. No navigation library was added.
 - Stop closes the full player. Choosing a track from the list stays on the list.
 - The title sits above; the seek bar and one row of controls sit low: loop, back 30 s, play or pause, forward 30 s, stop.
 - Both players show the track's picture: its own, else its folder's cover, else a music-note icon. The mini player has a 48 dp thumbnail. The full player has a square picture up to 320 dp with the title and folder name under it. The picture is left out when less than 120 dp would fit, so in landscape the full player is as before plus the folder name.
@@ -214,6 +215,7 @@ What was run on the emulator, with no crashes:
 - **Removing a track keeps its saved file access**, which counts toward the cap above.
 - **A few states weren't looked at in the dark theme:** the empty library, an error in the player, and the rename and delete-category dialogs.
 - **Dialogs, menus, errors and the empty library weren't looked at in a custom theme.**
+- **The transitions were not watched in motion.** On the emulator I could only take stills before and after, so I checked that the player, the folder and settings open and close, Back works, and rotation with the player open keeps it. Whether the 250 ms slide looks right, and whether the outgoing folder list flickers as it fades (it briefly shows the home list's tracks), is for you to judge on a phone. Not tried with the animation scale off.
 - **In landscape the list still shows only about 2.5 rows with a track loaded**, until the top bar and chips scroll away. They take about 40% of the height, so the mini player is not the main cause.
 - **In landscape the editor's preview scrolls out of view** while you use the sliders.
 - **The startup screen was not checked** with a theme that differs from the phone's light or dark setting.
@@ -238,7 +240,7 @@ What was run on the emulator, with no crashes:
 - **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. `DECISIONS.md` itself has been tracked in git since 2026-12-05.
 - **Builds:** `.\gradlew build -Pksp.incremental=false`. Database tests: `.\gradlew :data:connectedDebugAndroidTest -Pksp.incremental=false`. Check the build succeeded before committing or installing.
 - **Emulator:** `dev_phone`, API 37, lock screen disabled. Check the app's data before clearing or overwriting it. Ask before changing device settings.
-- **Next work:** [ROADMAP.md](ROADMAP.md), step 25 next. Not checked so far: a real phone, a long list, large system font sizes.
+- **Next work:** [ROADMAP.md](ROADMAP.md), step 26 next. Not checked so far: a real phone, a long list, large system font sizes.
 - **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`.
 
 ### Not mine, still uncommitted

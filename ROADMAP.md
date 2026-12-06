@@ -90,6 +90,7 @@ Small, self-contained changes first, then the ones that touch the player, then t
 
 ### 25. Smoother transitions
 
+- [x] **Done 2026-12-05.** `LibraryScreen` is now an `AnimatedContent` over Library, Player and Settings (the library body moved to a private `LibraryContent`), with the player sliding up in 250 ms and the settings fading; inside the library the grid and a folder's list cross-fade in 150 ms. Checked on the emulator: player opens and closes, a folder opens and closes, settings open and Back returns, rotation with the player open, and Stop closes the player. **The motion was not seen** (stills only), and the animation scale was not changed, as that is a device setting. No new tests: this is screen structure.
 - **What:** the full player and folder screens swap in instantly. Add a short slide or fade.
 - **Design:** `AnimatedContent` or `AnimatedVisibility` on the existing boolean-state navigation; no navigation library. Default: a slide up for the full player (it is a screen "over" the library), a fade for folder open and close. Keep it under about 300 ms, and respect the system's "remove animations" setting.
 - **Touches:** `LibraryRoute.kt` or `LibraryScreen.kt`, `MainActivity.kt` if the settings screen joins in.
