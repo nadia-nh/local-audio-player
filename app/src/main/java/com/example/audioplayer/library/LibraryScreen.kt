@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -54,10 +55,14 @@ fun LibraryScreen(
     onAction: (LibraryAction) -> Unit,
     onImportFiles: () -> Unit,
     onImportFolder: () -> Unit,
+    // Shown in place of the library, until it calls the function it is given.
+    settings: @Composable (onClose: () -> Unit) -> Unit,
 ) {
     var isManagingCategories by rememberSaveable { mutableStateOf(false) }
     var isPlayerOpen by rememberSaveable { mutableStateOf(false) }
-    // Held here, so that the grid and the list keep their place while the player covers them.
+    var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
+    // Held here, so that the grid and the list keep their place while the player or the settings
+    // cover them.
     // Each folder's list starts at its top.
     val openFolder = state.openFolder
     val gridState = rememberLazyGridState()
@@ -67,6 +72,10 @@ fun LibraryScreen(
 
     if (isPlayerOpen && state.playback.trackId != null) {
         PlayerScreen(state.playback, onAction, onClose = { isPlayerOpen = false })
+        return
+    }
+    if (isSettingsOpen) {
+        settings { isSettingsOpen = false }
         return
     }
 
@@ -110,6 +119,12 @@ fun LibraryScreen(
                         )
                     }
                     ImportMenu(onImportFiles, onImportFolder)
+                    // On the home screen only, so a folder's name has more room.
+                    if (openFolder == null) {
+                        IconButton(onClick = { isSettingsOpen = true }) {
+                            Icon(Icons.Filled.Settings, stringResource(R.string.settings))
+                        }
+                    }
                 },
                 scrollBehavior = scrollBehavior,
             )

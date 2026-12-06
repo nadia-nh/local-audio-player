@@ -6,8 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.audioplayer.settings.SettingsRoute
 
-/** Connects [LibraryScreen] to its ViewModel and to the system file pickers. */
+/** Connects [LibraryScreen] to its ViewModel, the system file pickers and the settings. */
 @Composable
 fun LibraryRoute(viewModel: LibraryViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -27,5 +28,6 @@ fun LibraryRoute(viewModel: LibraryViewModel = hiltViewModel()) {
         onAction = viewModel::onAction,
         onImportFiles = { filePicker.launch(arrayOf("audio/*", "application/ogg")) },
         onImportFolder = { folderPicker.launch(null) },
+        settings = { onClose -> SettingsRoute(onClose) },
     )
 }
