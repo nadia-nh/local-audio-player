@@ -1,5 +1,6 @@
 package com.example.audioplayer.domain
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -53,29 +54,61 @@ class FakeLibraryRepository : LibraryRepository {
     override suspend fun getLastPlayed(): Track? =
         library.value.tracks.find { it.id == lastPlayedId }
 
-    override suspend fun import(uris: List<String>) = add(uris, folder = null)
+    /** URIs that cannot be read, so that an import skips them. */
+    val unreadable = mutableSetOf<String>()
 
-    private fun add(uris: List<String>, folder: TrackFolder?) {
-        library.update { current ->
-            val known = current.tracks.map { it.uri }.toSet()
-            val added = uris.distinct().filterNot { it in known }.map { uri ->
-                Track(
-                    id = nextTrackId++,
-                    uri = uri,
-                    title = uri.substringAfterLast('/'),
-                    durationMs = importedDurationMs,
-                    positionMs = 0,
-                    folder = folder,
-                )
-            }
-            current.copy(tracks = current.tracks + added)
-        }
+    /** While set, an import waits for it before it starts, so a test can look in between. */
+    var importGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun import(
+        uris: List<String>,
+        onProgress: (ImportProgress) -> Unit,
+    ): ImportResult {
+        importGate?.await()
+        return add(uris, folder = null, onProgress)
     }
 
-    override suspend fun importFolder(treeUri: String) = add(
-        folders[treeUri].orEmpty(),
-        TrackFolder(key = treeUri, name = treeUri.substringAfterLast('/')),
-    )
+    private fun add(
+        uris: List<String>,
+        folder: TrackFolder?,
+        onProgress: (ImportProgress) -> Unit,
+    ): ImportResult {
+        var result = ImportResult()
+        uris.forEachIndexed { index, uri ->
+            result = if (uri in unreadable) {
+                result.copy(skipped = result.skipped + 1)
+            } else if (library.value.tracks.any { it.uri == uri }) {
+                result.copy(alreadyThere = result.alreadyThere + 1)
+            } else {
+                library.update { current ->
+                    val track = Track(
+                        id = nextTrackId++,
+                        uri = uri,
+                        title = uri.substringAfterLast('/'),
+                        durationMs = importedDurationMs,
+                        positionMs = 0,
+                        folder = folder,
+                    )
+                    current.copy(tracks = current.tracks + track)
+                }
+                result.copy(added = result.added + 1)
+            }
+            onProgress(ImportProgress(done = index + 1, total = uris.size))
+        }
+        return result
+    }
+
+    override suspend fun importFolder(
+        treeUri: String,
+        onProgress: (ImportProgress) -> Unit,
+    ): ImportResult {
+        importGate?.await()
+        return add(
+            folders[treeUri].orEmpty(),
+            TrackFolder(key = treeUri, name = treeUri.substringAfterLast('/')),
+            onProgress,
+        )
+    }
 
     override suspend fun getCategoryIds(trackId: Long): Set<Long> =
         library.value.categoryIdsByTrack[trackId].orEmpty()

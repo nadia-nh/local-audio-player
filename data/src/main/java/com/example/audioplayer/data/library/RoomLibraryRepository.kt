@@ -11,6 +11,8 @@ import com.example.audioplayer.data.files.DeviceFiles
 import com.example.audioplayer.data.playback.LastPlayedStore
 import com.example.audioplayer.domain.Category
 import com.example.audioplayer.domain.CategoryFilter
+import com.example.audioplayer.domain.ImportProgress
+import com.example.audioplayer.domain.ImportResult
 import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.Track
 import com.example.audioplayer.domain.TrackFolder
@@ -55,37 +57,69 @@ class RoomLibraryRepository @Inject constructor(
     override suspend fun getTracks(ids: List<Long>): List<Track> =
         ids.chunked(MAX_QUERY_IDS).flatMap { trackDao.get(it) }.map { it.toTrack() }
 
-    override suspend fun import(uris: List<String>) = withImages {
-        uris.map(Uri::parse).forEach { uri ->
+    override suspend fun import(
+        uris: List<String>,
+        onProgress: (ImportProgress) -> Unit,
+    ): ImportResult = withImages {
+        var result = ImportResult()
+        uris.map(Uri::parse).forEachIndexed { index, uri ->
             // Android limits how many files an app may keep, so skipped files are not kept.
-            val file = files.read(uri) ?: return@forEach
-            if (files.keepReadAccess(uri)) store(file, folder = null)
+            val file = files.read(uri)
+            result = if (file == null || !files.keepReadAccess(uri)) {
+                result.copy(skipped = result.skipped + 1)
+            } else {
+                result.plus(isNew = store(file, folder = null))
+            }
+            onProgress(ImportProgress(done = index + 1, total = uris.size))
         }
+        result
     }
 
     // Access to the folder covers every file in it.
-    override suspend fun importFolder(treeUri: String) = withImages {
+    override suspend fun importFolder(
+        treeUri: String,
+        onProgress: (ImportProgress) -> Unit,
+    ): ImportResult = withImages {
         val picked = Uri.parse(treeUri)
+        var result = ImportResult()
         if (files.keepReadAccess(picked)) {
-            files.audioFoldersIn(picked).forEach { found ->
-                val cover = found.cover?.let(files::readImage)?.let(artwork::save)
-                val folder = TrackFolder(found.key, found.name, cover)
-                found.files.forEach { uri -> files.read(uri)?.let { store(it, folder) } }
+            val found = files.audioFoldersIn(picked)
+            val total = found.sumOf { it.files.size }
+            var done = 0
+            onProgress(ImportProgress(done = 0, total = total))
+            found.forEach { audioFolder ->
+                val cover = audioFolder.cover?.let(files::readImage)?.let(artwork::save)
+                val folder = TrackFolder(audioFolder.key, audioFolder.name, cover)
+                audioFolder.files.forEach { uri ->
+                    val file = files.read(uri)
+                    result = if (file == null) {
+                        result.copy(skipped = result.skipped + 1)
+                    } else {
+                        result.plus(isNew = store(file, folder))
+                    }
+                    onProgress(ImportProgress(done = ++done, total = total))
+                }
             }
         }
+        result
     }
 
+    private fun ImportResult.plus(isNew: Boolean) =
+        if (isNew) copy(added = added + 1) else copy(alreadyThere = alreadyThere + 1)
+
     /** Runs [change], then clears the images it left unused. */
-    private suspend fun withImages(change: suspend () -> Unit) = withContext(Dispatchers.IO) {
+    private suspend fun <T> withImages(change: suspend () -> T): T = withContext(Dispatchers.IO) {
         images.withLock {
-            change()
+            val result = change()
             artwork.keepOnly(trackDao.imagePaths().toSet())
+            result
         }
     }
 
-    // Tracks are stored one at a time, so a large import shows up as it goes.
-    private suspend fun store(file: AudioFile, folder: TrackFolder?) {
-        trackDao.addOrRelink(
+    // Tracks are stored one at a time, so a large import shows up as it goes. True if the track
+    // was new.
+    private suspend fun store(file: AudioFile, folder: TrackFolder?): Boolean {
+        return trackDao.addOrRelink(
             TrackEntity(
                 uri = file.uri,
                 fileName = file.fileName,

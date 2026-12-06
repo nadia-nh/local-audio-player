@@ -19,11 +19,21 @@ interface LibraryRepository {
     /**
      * Adds the files at [uris] and keeps access to them. A file that is already in the library, by
      * URI or by name and size, is not added again. A file that cannot be read is skipped.
+     * [onProgress] is told after each file, from any thread.
      */
-    suspend fun import(uris: List<String>)
+    suspend fun import(
+        uris: List<String>,
+        onProgress: (ImportProgress) -> Unit = {},
+    ): ImportResult
 
-    /** Adds the audio files in the folder at [treeUri], including its subfolders. */
-    suspend fun importFolder(treeUri: String)
+    /**
+     * Adds the audio files in the folder at [treeUri], including its subfolders. [onProgress] is
+     * told once the folder has been searched, and after each file in it.
+     */
+    suspend fun importFolder(
+        treeUri: String,
+        onProgress: (ImportProgress) -> Unit = {},
+    ): ImportResult
 
     /** The IDs of the categories a track is in. */
     suspend fun getCategoryIds(trackId: Long): Set<Long>
