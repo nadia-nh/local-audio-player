@@ -17,7 +17,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -28,6 +30,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -63,6 +67,8 @@ fun LibraryScreen(
     var isManagingCategories by rememberSaveable { mutableStateOf(false) }
     var isPlayerOpen by rememberSaveable { mutableStateOf(false) }
     var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val isImporting = state.importProgress != null
     // Held here, so that the grid and the list keep their place while the player or the settings
     // cover them.
     // Each folder's list starts at its top.
@@ -88,6 +94,16 @@ fun LibraryScreen(
 
     BackHandler(enabled = openFolder != null) { onAction(LibraryAction.CloseFolder) }
 
+    // What an import did, shown until it times out or is dismissed, and then cleared. Cleared only
+    // then, as clearing it sooner would cancel the message.
+    val message = state.importResult?.let { importMessage(it) }
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbar.showSnackbar(message, withDismissAction = true)
+            onAction(LibraryAction.ImportResultShown)
+        }
+    }
+
     // The top bar leaves while scrolling down, which matters most in landscape.
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     // Moving to another screen brings it back.
@@ -95,6 +111,7 @@ fun LibraryScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {
@@ -130,7 +147,7 @@ fun LibraryScreen(
                             Icon(Icons.Filled.Category, stringResource(R.string.categories))
                         }
                     }
-                    ImportMenu(onImportFiles, onImportFolder)
+                    ImportMenu(isImporting, onImportFiles, onImportFolder)
                     // On the home screen only, so a folder's name has more room.
                     if (openFolder == null) {
                         IconButton(onClick = { isSettingsOpen = true }) {
@@ -161,6 +178,7 @@ fun LibraryScreen(
             )
         }
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            state.importProgress?.let { ImportBanner(it) }
             when {
                 state.isLoading -> Unit
                 state.tracks.isEmpty() -> {
@@ -169,6 +187,7 @@ fun LibraryScreen(
                         filter = state.filter,
                         // A folder that has run out of tracks is not an empty library.
                         isLibraryEmpty = openFolder == null && state.filter == CategoryFilter.All,
+                        canImport = !isImporting,
                         onImportFiles = onImportFiles,
                         onImportFolder = onImportFolder,
                     )
@@ -207,15 +226,21 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun ImportMenu(onImportFiles: () -> Unit, onImportFolder: () -> Unit) {
+private fun ImportMenu(
+    isImporting: Boolean,
+    onImportFiles: () -> Unit,
+    onImportFolder: () -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = true }) {
+        // One import at a time.
+        IconButton(onClick = { expanded = true }, enabled = !isImporting) {
             Icon(Icons.Filled.Add, stringResource(R.string.import_button))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.import_files)) },
+                leadingIcon = { Icon(Icons.Filled.AudioFile, contentDescription = null) },
                 onClick = {
                     expanded = false
                     onImportFiles()
@@ -223,6 +248,7 @@ private fun ImportMenu(onImportFiles: () -> Unit, onImportFolder: () -> Unit) {
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.import_folder)) },
+                leadingIcon = { Icon(Icons.Filled.Folder, contentDescription = null) },
                 onClick = {
                     expanded = false
                     onImportFolder()
@@ -267,6 +293,7 @@ private fun FilterChips(
 private fun EmptyState(
     filter: CategoryFilter,
     isLibraryEmpty: Boolean,
+    canImport: Boolean,
     onImportFiles: () -> Unit,
     onImportFolder: () -> Unit,
 ) {
@@ -296,8 +323,12 @@ private fun EmptyState(
             )
         }
         if (isLibraryEmpty) {
-            Button(onClick = onImportFiles) { Text(stringResource(R.string.import_files)) }
-            Button(onClick = onImportFolder) { Text(stringResource(R.string.import_folder)) }
+            Button(onClick = onImportFiles, enabled = canImport) {
+                Text(stringResource(R.string.import_files))
+            }
+            Button(onClick = onImportFolder, enabled = canImport) {
+                Text(stringResource(R.string.import_folder))
+            }
         }
     }
 }
