@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -88,6 +89,25 @@ class LibraryViewModelTest {
 
     private val LibraryViewModel.tiles
         get() = uiState.value.folders.map { it.name to it.trackCount }
+
+    @Test
+    fun aTickOfThePlayerLeavesTheLibraryAsItWas() = runTest {
+        library.importedDurationMs = 60_000
+        fillFolders()
+        val viewModel = observedViewModel()
+        viewModel.onAction(LibraryAction.PlayTrack(viewModel.uiState.value.tracks.first().id))
+        val before = viewModel.uiState.value
+
+        player.seekTo(30_000)
+
+        val after = viewModel.uiState.value
+        assertEquals(30_000, after.playback.positionMs)
+        // The same lists, not equal ones: worked out again, they would redraw the screen.
+        assertSame(before.tracks, after.tracks)
+        assertSame(before.folders, after.folders)
+        assertSame(before.categories, after.categories)
+        assertSame(before.counts, after.counts)
+    }
 
     @Test
     fun theHomeScreenHasATileForEachFolder() = runTest {
