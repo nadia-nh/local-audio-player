@@ -7,6 +7,9 @@ interface LibraryRepository {
     fun observeTracks(filter: CategoryFilter): Flow<List<Track>>
     fun observeCategories(): Flow<List<Category>>
 
+    /** The IDs of the categories each track is in, by track ID. A track in none is left out. */
+    fun observeTrackCategories(): Flow<Map<Long, Set<Long>>>
+
     /** Returns the tracks that exist among [ids], in no guaranteed order. */
     suspend fun getTracks(ids: List<Long>): List<Track>
 

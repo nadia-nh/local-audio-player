@@ -47,6 +47,11 @@ class RoomLibraryRepository @Inject constructor(
     override fun observeCategories(): Flow<List<Category>> =
         categoryDao.observeAll().map { entities -> entities.map { Category(it.id, it.name) } }
 
+    override fun observeTrackCategories(): Flow<Map<Long, Set<Long>>> =
+        categoryDao.observeLinks().map { links ->
+            links.groupBy({ it.trackId }, { it.categoryId }).mapValues { it.value.toSet() }
+        }
+
     override suspend fun getTracks(ids: List<Long>): List<Track> =
         ids.chunked(MAX_QUERY_IDS).flatMap { trackDao.get(it) }.map { it.toTrack() }
 

@@ -37,6 +37,10 @@ class FakeLibraryRepository : LibraryRepository {
     override fun observeCategories(): Flow<List<Category>> =
         library.map { it.categories }.distinctUntilChanged()
 
+    override fun observeTrackCategories(): Flow<Map<Long, Set<Long>>> =
+        library.map { current -> current.categoryIdsByTrack.filterValues { it.isNotEmpty() } }
+            .distinctUntilChanged()
+
     override suspend fun getTracks(ids: List<Long>): List<Track> =
         library.value.tracks.filter { it.id in ids }
 
