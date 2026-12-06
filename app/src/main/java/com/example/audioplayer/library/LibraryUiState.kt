@@ -9,6 +9,8 @@ data class LibraryUiState(
     /** True until the library has been read once, so the empty state does not flash. */
     val isLoading: Boolean = true,
     val categories: List<Category> = emptyList(),
+    /** How many tracks each chip would show: in the open folder, or in the whole library. */
+    val counts: FilterCounts = FilterCounts(),
     val filter: CategoryFilter = CategoryFilter.All,
     /**
      * The tracks that match [filter], in the order shown: those of [openFolder], also the queue

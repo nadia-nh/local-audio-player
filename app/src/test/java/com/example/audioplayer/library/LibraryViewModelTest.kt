@@ -171,6 +171,30 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun theChipsCountTheLibraryOrTheOpenFolder() = runTest {
+        fillFolders()
+        library.createCategory("Talks")
+        val talks = CategoryFilter.One(library.observeCategories().first().single().id)
+        val b = library.observeTracks(CategoryFilter.All).first()[1]
+        library.setCategories(b.id, setOf(talks.id))
+        val viewModel = observedViewModel()
+
+        val home = viewModel.uiState.value.counts
+        assertEquals(listOf(3, 2, 1), listOf(home[CategoryFilter.All], home[CategoryFilter.Uncategorized], home[talks]))
+
+        viewModel.onAction(LibraryAction.OpenFolder("content://course"))
+
+        val folder = viewModel.uiState.value.counts
+        assertEquals(listOf(2, 1, 1), listOf(folder[CategoryFilter.All], folder[CategoryFilter.Uncategorized], folder[talks]))
+
+        // The counts follow the library, not the selected filter.
+        viewModel.onAction(LibraryAction.SelectFilter(talks))
+        assertEquals(2, viewModel.uiState.value.counts[CategoryFilter.All])
+        viewModel.onAction(LibraryAction.SetTrackCategories(b.id, emptySet()))
+        assertEquals(0, viewModel.uiState.value.counts[talks])
+    }
+
+    @Test
     fun theLoadedTrackIsInTheStateForItsPicture() = runTest {
         fillFolders()
         val viewModel = observedViewModel()

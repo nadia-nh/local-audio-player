@@ -54,16 +54,29 @@ class LibraryViewModel @Inject constructor(
         },
     ) { state, track -> state to track?.takeIf { it.id == state.trackId } }
 
-    val uiState: StateFlow<LibraryUiState> = combine(
+    // The categories, with how many tracks each chip would show: those in the open folder, or in
+    // the whole library on the home screen.
+    private val chips = combine(
         library.observeCategories(),
+        library.observeTracks(CategoryFilter.All),
+        library.observeTrackCategories(),
+        openFolder,
+    ) { categories, all, categoryIds, open ->
+        val scope = if (open == null) all else all.filter { it.folder?.key == open.key }
+        categories to filterCounts(scope, categoryIds)
+    }
+
+    val uiState: StateFlow<LibraryUiState> = combine(
+        chips,
         content,
         playbackWithTrack,
         editor,
         openFolder,
-    ) { categories, (selected, tracks, lastPlayed), (playback, playing), editing, open ->
+    ) { (categories, counts), (selected, tracks, lastPlayed), (playback, playing), editing, open ->
         LibraryUiState(
             isLoading = false,
             categories = categories,
+            counts = counts,
             filter = selected,
             tracks = if (open == null) tracks else tracks.filter { it.folder?.key == open.key },
             folders = folderTiles(tracks),
