@@ -150,12 +150,12 @@ private fun Controls(
         }
         FilledIconButton(
             onClick = { onAction(LibraryAction.TogglePlayPause) },
-            modifier = Modifier.size(72.dp),
+            modifier = Modifier.size(96.dp),
         ) {
             Icon(
                 if (playback.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                 stringResource(if (playback.isPlaying) R.string.pause else R.string.play),
-                Modifier.size(40.dp),
+                Modifier.size(56.dp),
             )
         }
         IconButton(
