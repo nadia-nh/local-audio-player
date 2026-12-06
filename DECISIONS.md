@@ -25,7 +25,7 @@ State as of 2026-12-06 (the work was done on 2026-12-05), after step 17 of [PLAN
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
-Tests: 21 unit tests for the domain, 28 for `LibraryViewModel`, 4 for the folder tiles, 4 for the filter counts, 3 for the speed labels, 3 for the sleep timer label, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 17 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
+Tests: 21 unit tests for the domain, 29 for `LibraryViewModel`, 4 for the folder tiles, 6 for the filter counts and filters, 3 for the speed labels, 3 for the sleep timer label, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 17 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
 
 ## Decisions you approved
 
@@ -190,7 +190,11 @@ These weren't spelled out in the plan, so change any you disagree with.
 - **Errors nothing handled in the app scope are logged**, not thrown, because ending the app would also end playback. This can hide a bug, so watch the log (`ApplicationScope`).
 - **The full player stays closed once playback has ended.** It used to reopen by itself when playback started again, as it can after the app is killed and brought back with the player open. Choosing Continue on the home screen now also leaves the player closed, as choosing a track does. Reproduced on the emulator with the old code and checked with the new.
 - **The seek bar stays where it was dropped** until the player is within 1.5 s of it, for at most a second, so it doesn't jump back for a moment. Tap and drag still land on target. **The jump itself was never seen, so the improvement is unconfirmed.**
-- Not done from the review: the library state is still rebuilt on every saved position and every 500 ms tick (it matters for large libraries).
+- **The library is no longer worked out again on every tick of the player.** The tiles, the filtered list and the counts are now built only when the library, the filter or the open folder changes, and the screen keeps the same lists in between. The ViewModel reads one list of every track and applies the filter and the open folder in memory (`tracksMatching`), so a saved position causes one query, where it caused two. A test checks the lists are the same instances after a tick, and fails on the old code.
+  - **The saving was small.** On a desktop JVM one rebuild took about 1 ms for 5,000 tracks and 4 ms for 20,000, so on a phone it was perhaps 5 to 20 ms, twice a second. The change matters more for what the screen redraws, which I haven't measured.
+  - Checked on the emulator against the real database: assigning a category updates the chips and the list, and a folder's counts follow the folder.
+  - The list and the category links now arrive from two queries, so for a moment after a category change they can disagree.
+  - `observeTracks` for Uncategorized and for one category is no longer used by the app, but is still in the repository and tested. It could be removed.
 
 What was run on the emulator, with no crashes:
 
