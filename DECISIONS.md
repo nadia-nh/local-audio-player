@@ -9,7 +9,7 @@ State as of 2026-12-05, after step 13 of [PLAN.md](PLAN.md) and the UI pass.
 | 1–3, 5–13 | Done and ticked |
 | 4 (playback service) | Built and checked on the emulator. **Real-phone check not run** |
 | Device checks under "Testing" | **Not run** |
-| UI pass: icons, player, dialogs, folder tiles | Done and checked on the emulator, light theme only |
+| UI pass: icons, player, dialogs, folder tiles | Done and checked on the emulator, light and dark themes |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
@@ -172,7 +172,7 @@ What was run on the emulator, with no crashes:
 - **Saved access is capped.** From my knowledge of Android, not tested here: 512 items on Android 11+ and 128 before, oldest dropped first. Each singly picked file uses one; a folder uses one in total. Moving a track to a new URI doesn't release the old one.
 - **No import progress or result message.** Skipped files go unreported.
 - **Removing a track keeps its saved file access**, which counts toward the cap above.
-- **Dark theme not looked at since the UI pass**, which needs the emulator's theme switched.
+- **A few states weren't looked at in the dark theme:** the empty library, an error in the player, and the rename and delete-category dialogs.
 - **The app is bigger:** the icon library took the unsigned release APK from 12.5 to 16.7 MB. Turning on code shrinking (R8) would remove the unused icons; not done or tested.
 - **Cold start of the debug build took about 4 s on the emulator.** Not compared with the build before the UI pass.
 - **Folder import with cover images is only tried with a few small generated files.**
