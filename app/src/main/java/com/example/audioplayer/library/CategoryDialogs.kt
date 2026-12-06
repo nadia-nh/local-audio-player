@@ -1,6 +1,12 @@
 package com.example.audioplayer.library
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
@@ -11,7 +17,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -35,11 +40,15 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.example.audioplayer.R
 import com.example.audioplayer.domain.Category
 import kotlinx.coroutines.flow.first
 
-/** Lists the categories, to add, rename or delete them. Shows one dialog at a time. */
+/**
+ * Lists the categories, to add, edit or delete them. Tapping one opens its edit dialog, which has
+ * the delete button. Shows one dialog at a time.
+ */
 @Composable
 fun CategoryManager(
     categories: List<Category>,
@@ -72,6 +81,11 @@ fun CategoryManager(
                 renamingId = null
             },
             onDismiss = { renamingId = null },
+            // Away from Save and Cancel, and it still asks before deleting.
+            onDelete = {
+                renamingId = null
+                deletingId = renaming.id
+            },
         )
         deleting != null -> AlertDialog(
             onDismissRequest = { deletingId = null },
@@ -100,8 +114,7 @@ fun CategoryManager(
             text = {
                 CategoryList(
                     categories = categories,
-                    onRename = { renamingId = it },
-                    onDelete = { deletingId = it },
+                    onEdit = { renamingId = it },
                 )
             },
             confirmButton = {
@@ -117,34 +130,35 @@ fun CategoryManager(
 }
 
 @Composable
-private fun CategoryList(
-    categories: List<Category>,
-    onRename: (Long) -> Unit,
-    onDelete: (Long) -> Unit,
-) {
+private fun CategoryList(categories: List<Category>, onEdit: (Long) -> Unit) {
     if (categories.isEmpty()) {
         Text(stringResource(R.string.no_categories))
         return
     }
     LazyColumn {
         items(categories, key = { it.id }) { category ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The whole row edits, so there is one big target and nothing next to it to hit by
+            // mistake.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = stringResource(R.string.rename)) {
+                        onEdit(category.id)
+                    }
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = category.name,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                IconButton(onClick = { onRename(category.id) }) {
-                    Icon(Icons.Filled.Edit, stringResource(R.string.rename))
-                }
-                IconButton(onClick = { onDelete(category.id) }) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        stringResource(R.string.delete),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
+                Icon(
+                    Icons.Filled.Edit,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -158,6 +172,8 @@ private fun CategoryNameDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
     renaming: Category? = null,
+    /** Shown below the field when editing; null when adding. */
+    onDelete: (() -> Unit)? = null,
 ) {
     // The cursor starts after the old name, ready to change it.
     var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
@@ -179,24 +195,38 @@ private fun CategoryNameDialog(
                 snapshotFlow { window.isWindowFocused }.first { it }
                 focus.requestFocus()
             }
-            OutlinedTextField(
-                value = field,
-                onValueChange = { field = it },
-                modifier = Modifier.focusRequester(focus),
-                label = { Text(stringResource(R.string.category_name)) },
-                singleLine = true,
-                isError = isTaken,
-                supportingText = if (isTaken) {
-                    { Text(stringResource(R.string.category_name_taken)) }
-                } else {
-                    null
-                },
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(onDone = { if (canSave) onConfirm(name) }),
-            )
+            Column {
+                OutlinedTextField(
+                    value = field,
+                    onValueChange = { field = it },
+                    modifier = Modifier.focusRequester(focus),
+                    label = { Text(stringResource(R.string.category_name)) },
+                    singleLine = true,
+                    isError = isTaken,
+                    supportingText = if (isTaken) {
+                        { Text(stringResource(R.string.category_name_taken)) }
+                    } else {
+                        null
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { if (canSave) onConfirm(name) }),
+                )
+                if (onDelete != null) {
+                    TextButton(
+                        onClick = onDelete,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
+                    ) {
+                        Icon(Icons.Filled.Delete, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.delete_category))
+                    }
+                }
+            }
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(name) }, enabled = canSave) {

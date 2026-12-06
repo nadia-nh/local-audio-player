@@ -16,8 +16,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -118,11 +119,16 @@ fun LibraryScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { isManagingCategories = true }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.Label,
-                            stringResource(R.string.categories),
-                        )
+                    if (openFolder == null) {
+                        // Named in words, as a picture alone did not say what it was for.
+                        TextButton(onClick = { isManagingCategories = true }) {
+                            Text(stringResource(R.string.categories))
+                        }
+                    } else {
+                        // A folder's name needs the room, so here it is a picture only.
+                        IconButton(onClick = { isManagingCategories = true }) {
+                            Icon(Icons.Filled.Category, stringResource(R.string.categories))
+                        }
                     }
                     ImportMenu(onImportFiles, onImportFolder)
                     // On the home screen only, so a folder's name has more room.
