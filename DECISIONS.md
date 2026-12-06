@@ -1,6 +1,6 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 to 22 are done.
+State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 to 23 are done.
 
 ## Where things stand
 
@@ -17,11 +17,12 @@ State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are p
 | 20: cover art in both players | Done and checked on the emulator, portrait and landscape |
 | 21: chip counts and empty states | Done and checked on the emulator in portrait, light theme |
 | 22: categories button and dialog | Done and checked on the emulator in portrait, light theme |
-| 23–27: more UI changes, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
+| 23: import progress and result | Done. The result message was checked on the emulator; the progress banner was not seen (too fast) |
+| 24–27: landscape mini player, transitions, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
-Tests: 16 unit tests for the domain, 23 for `LibraryViewModel`, 4 for the folder tiles, 4 for the filter counts, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 16 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
+Tests: 18 unit tests for the domain, 25 for `LibraryViewModel`, 4 for the folder tiles, 4 for the filter counts, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 17 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
 
 ## Decisions you approved
 
@@ -77,6 +78,10 @@ These weren't spelled out in the plan, so change any you disagree with.
 - Playlists are skipped. Unopenable files are skipped silently. Files with unreadable tags are still added.
 - Read access is saved only for files that are stored.
 - Tracks are stored one at a time, so a large import appears gradually.
+- **`import` and `importFolder` now return an `ImportResult` and take a progress callback.** The result counts files added, already in the library and skipped. Skipped means a playlist, a file that cannot be opened, or one whose access could not be kept. A folder that cannot be opened at all returns zeros, shown as "No audio files found".
+- While an import runs, a banner under the top bar says "Importing 12 of 40" with a bar, or "Looking for audio files…" while a folder is searched. Afterwards a snackbar says, for example, "Added 12 tracks, 2 already in the library, 1 skipped", or "Nothing new added, 12 already in the library".
+- **One import at a time.** The import buttons are disabled while one runs, and a second request that gets through is ignored, not queued.
+- The import menu has icons.
 
 ### Library screen
 
@@ -204,7 +209,7 @@ What was run on the emulator, with no crashes:
 ### Known limits and risks
 
 - **Saved access is capped.** From my knowledge of Android, not tested here: 512 items on Android 11+ and 128 before, oldest dropped first. Each singly picked file uses one; a folder uses one in total. Moving a track to a new URI doesn't release the old one.
-- **No import progress or result message.** Skipped files go unreported.
+- **The import progress banner was not seen on screen:** an import of a dozen files finishes too fast on the emulator. Its code is simple, and the result message was seen.
 - **Removing a track keeps its saved file access**, which counts toward the cap above.
 - **A few states weren't looked at in the dark theme:** the empty library, an error in the player, and the rename and delete-category dialogs.
 - **Dialogs, menus, errors and the empty library weren't looked at in a custom theme.**
@@ -231,7 +236,7 @@ What was run on the emulator, with no crashes:
 - **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. `DECISIONS.md` itself has been tracked in git since 2026-12-05.
 - **Builds:** `.\gradlew build -Pksp.incremental=false`. Database tests: `.\gradlew :data:connectedDebugAndroidTest -Pksp.incremental=false`. Check the build succeeded before committing or installing.
 - **Emulator:** `dev_phone`, API 37, lock screen disabled. Check the app's data before clearing or overwriting it. Ask before changing device settings.
-- **Next work:** [ROADMAP.md](ROADMAP.md), step 23 next. Not checked so far: a real phone, a long list, large system font sizes.
+- **Next work:** [ROADMAP.md](ROADMAP.md), step 24 next. Not checked so far: a real phone, a long list, large system font sizes.
 - **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`.
 
 ### Not mine, still uncommitted

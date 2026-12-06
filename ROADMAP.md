@@ -74,6 +74,7 @@ Small, self-contained changes first, then the ones that touch the player, then t
 
 ### 23. Import polish
 
+- [x] **Done 2026-12-05.** `import` and `importFolder` take a progress callback and return an `ImportResult` (a contract change); `addOrRelink` now says whether the file was new. A banner shows progress, a snackbar shows the result, the menu has icons, and the buttons are disabled while an import runs. Tests: 2 for the fake, 2 for the ViewModel, 1 instrumented. Checked on the emulator by importing the UiTest folder again through the system picker: "Nothing new added, 12 already in the library", library unchanged. **The progress banner was not seen** (too fast), and **a large real import is still not tried.** Not done: a skipped-file list.
 - **What:** icons on the import menu entries; while a large import runs, show progress ("Importing 12 of 40"); at the end, a result ("Imported 12, skipped 2").
 - **Design:** the import already stores tracks one at a time, so progress is a counter that the repository reports, probably as a flow or callback on the import call. That is a change to `LibraryRepository`'s import contract; I'll show you the signature before building. The result is a snackbar (Compose Material 3, no library). Skipped means playlists and files that couldn't be opened, which are skipped silently today. Rotation mustn't cancel it (it already runs in the ViewModel).
 - **Touches:** the repository contract, its implementation and fake in `:data`, `LibraryViewModel.kt`, `LibraryScreen.kt`, tests.
