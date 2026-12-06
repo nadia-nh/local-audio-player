@@ -1,6 +1,7 @@
 package com.example.audioplayer.data.playback
 
 import android.app.PendingIntent
+import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -13,14 +14,19 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import com.example.audioplayer.data.di.ApplicationScope
 import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.Track
 import com.example.audioplayer.domain.startIndexWithoutNulls
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -42,6 +48,8 @@ class PlaybackService : MediaSessionService() {
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope // outlives the service
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: MediaSession? = null
+    private var player: ExoPlayer? = null
+    private var sleepJob: Job? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -66,6 +74,16 @@ class PlaybackService : MediaSessionService() {
                 speedStore.speed = playbackParameters.speed
             }
         })
+
+        // The timer for the end of the track fires as the player pauses there.
+        player.addListener(object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                    cancelSleepTimer()
+                }
+            }
+        })
+        this.player = player
 
         val positionSaver = PositionSaver(player, library, lastPlayed, appScope)
         player.addListener(positionSaver)
@@ -111,6 +129,34 @@ class PlaybackService : MediaSessionService() {
     private val callback = object : MediaSession.Callback {
         // Stop clears the queue and then disconnects, so the service and session can end here.
         // Stopping as soon as the queue empties is too early: Media3 starts the service again.
+        @OptIn(UnstableApi::class)
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                .add(SessionCommand(SleepTimerProtocol.COMMAND_SET, Bundle.EMPTY))
+                .add(SessionCommand(SleepTimerProtocol.COMMAND_CANCEL, Bundle.EMPTY))
+                .build()
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(commands)
+                .build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            when (customCommand.customAction) {
+                SleepTimerProtocol.COMMAND_SET ->
+                    startSleepTimer(args.getInt(SleepTimerProtocol.ARG_MINUTES, 0))
+                SleepTimerProtocol.COMMAND_CANCEL -> cancelSleepTimer()
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+
         override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
             if (session.player.mediaItemCount == 0) stopSelf()
         }
@@ -171,6 +217,61 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /** Starts the timer, replacing a running one. Zero [minutes] means the end of the track. */
+    @OptIn(UnstableApi::class) // for pauseAtEndOfMediaItems
+    private fun startSleepTimer(minutes: Int) {
+        val player = player ?: return
+        cancelSleepTimer()
+        if (minutes > 0) {
+            val duration = minutes * MINUTE_MS
+            publishSleepTimer(deadlineMs = System.currentTimeMillis() + duration, atEnd = false)
+            sleepJob = scope.launch {
+                delay((duration - FADE_MS).coerceAtLeast(0))
+                fadeOutAndPause(player)
+                sleepJob = null
+                publishSleepTimer(deadlineMs = 0, atEnd = false)
+            }
+        } else {
+            // Pauses as the track ends, though it would loop or move on.
+            player.pauseAtEndOfMediaItems = true
+            publishSleepTimer(deadlineMs = 0, atEnd = true)
+        }
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun cancelSleepTimer() {
+        sleepJob?.cancel()
+        sleepJob = null
+        player?.pauseAtEndOfMediaItems = false
+        publishSleepTimer(deadlineMs = 0, atEnd = false)
+    }
+
+    // Quieter over the last seconds, then paused. The volume is put back either way, so that
+    // playing again is not silent.
+    private suspend fun fadeOutAndPause(player: Player) {
+        try {
+            if (player.isPlaying) {
+                val steps = (FADE_MS / FADE_STEP_MS).toInt()
+                for (step in steps - 1 downTo 0) {
+                    player.volume = step / steps.toFloat()
+                    delay(FADE_STEP_MS)
+                }
+                player.pause()
+            }
+        } finally {
+            player.volume = 1f
+        }
+    }
+
+    private fun publishSleepTimer(deadlineMs: Long, atEnd: Boolean) {
+        session?.setSessionExtras(
+            Bundle().apply {
+                putLong(SleepTimerProtocol.EXTRA_DEADLINE, deadlineMs)
+                putBoolean(SleepTimerProtocol.EXTRA_END_OF_TRACK, atEnd)
+            },
+        )
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
     override fun onDestroy() {
@@ -186,6 +287,9 @@ class PlaybackService : MediaSessionService() {
     private companion object {
         const val SKIP_MS = 30_000L
         const val SAVE_INTERVAL_MS = 5_000L
+        const val MINUTE_MS = 60_000L
+        const val FADE_MS = 5_000L
+        const val FADE_STEP_MS = 100L
     }
 }
 
