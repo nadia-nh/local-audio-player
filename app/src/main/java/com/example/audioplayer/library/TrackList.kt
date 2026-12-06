@@ -2,9 +2,12 @@ package com.example.audioplayer.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,6 +20,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -90,6 +95,21 @@ private fun TrackRow(track: Track, isLoaded: Boolean, onPlay: () -> Unit, onEdit
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
+            // The space is kept for every row, so rows stay one height. The saved position
+            // updates about every 5 s, which is how often this bar moves on the loaded track.
+            Box(modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(3.dp)) {
+                val played = track.playedFraction
+                if (played > 0f) {
+                    LinearProgressIndicator(
+                        progress = { played },
+                        modifier = Modifier.fillMaxWidth(),
+                        trackColor = colors.outlineVariant,
+                        strokeCap = StrokeCap.Butt,
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
+                    )
+                }
+            }
         }
         IconButton(onClick = onEdit) {
             Icon(Icons.Filled.MoreVert, stringResource(R.string.track_options, track.title))

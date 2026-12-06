@@ -17,6 +17,10 @@ data class Track(
     val startPositionMs: Long
         get() = if (durationMs > 0 && positionMs >= durationMs - END_MARGIN_MS) 0 else positionMs
 
+    /** How much has been played, from 0 to 1. 0 when unplayed, finished or of unknown length. */
+    val playedFraction: Float
+        get() = if (durationMs > 0) (startPositionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+
     private companion object {
         const val END_MARGIN_MS = 1_000L
     }
