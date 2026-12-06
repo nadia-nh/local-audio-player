@@ -85,6 +85,15 @@ fun LibraryScreen(
         LazyListState()
     }
 
+    // Once playback has ended, the player is closed for good. Otherwise it would open by itself
+    // when playback starts again, as it can from a headset.
+    val hasTrack = state.playback.trackId != null
+    var hadTrack by remember { mutableStateOf(false) }
+    LaunchedEffect(hasTrack) {
+        if (hadTrack && !hasTrack) isPlayerOpen = false
+        hadTrack = hasTrack
+    }
+
     val screen = when {
         isPlayerOpen && state.playback.trackId != null -> Screen.Player
         isSettingsOpen -> Screen.Settings
@@ -272,7 +281,11 @@ private fun LibraryContent(
                         gridState = gridState,
                         onOpen = { onAction(LibraryAction.OpenFolder(it)) },
                         continueTrack = state.continueTrack,
-                        onContinue = { onAction(LibraryAction.ContinueListening) },
+                        onContinue = {
+                            // As with a track from the list, carrying on stays on the library.
+                            onClosePlayer()
+                            onAction(LibraryAction.ContinueListening)
+                        },
                         header = chips,
                     )
                     else -> TrackList(
