@@ -1,13 +1,36 @@
 package com.example.audioplayer.settings
 
 import androidx.lifecycle.ViewModel
+import com.example.audioplayer.domain.PresetTheme
 import com.example.audioplayer.domain.SettingsRepository
+import com.example.audioplayer.domain.ThemeMode
 import com.example.audioplayer.domain.ThemeSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.StateFlow
 
+/** What the user can do on the settings page. */
+sealed interface SettingsAction {
+    data class SelectPreset(val preset: PresetTheme) : SettingsAction
+    data class SelectMode(val mode: ThemeMode) : SettingsAction
+}
+
+/** The theme, for the whole app to draw with and for the settings page to change. */
 @HiltViewModel
-class SettingsViewModel @Inject constructor(settings: SettingsRepository) : ViewModel() {
+class SettingsViewModel @Inject constructor(
+    private val settings: SettingsRepository,
+) : ViewModel() {
     val theme: StateFlow<ThemeSettings> = settings.theme
+
+    fun onAction(action: SettingsAction) {
+        val current = theme.value
+        settings.setTheme(
+            when (action) {
+                // The custom colors are kept, to go back to.
+                is SettingsAction.SelectPreset ->
+                    current.copy(preset = action.preset, useCustom = false)
+                is SettingsAction.SelectMode -> current.copy(mode = action.mode)
+            },
+        )
+    }
 }
