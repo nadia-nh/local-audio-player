@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.R
@@ -65,11 +66,17 @@ fun MiniPlayer(
                 drawStopIndicator = {},
             )
             Row(
-                modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(playback.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = playback.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     val error = playback.error
                     Text(
                         text = if (error != null) {
@@ -77,7 +84,8 @@ fun MiniPlayer(
                         } else {
                             "${formatTime(playback.positionMs)} / ${formatTime(playback.durationMs)}"
                         },
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = onTogglePlayPause) {
