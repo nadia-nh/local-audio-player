@@ -162,6 +162,8 @@ fun LibraryScreen(
                     folders = state.folders,
                     gridState = gridState,
                     onOpen = { onAction(LibraryAction.OpenFolder(it)) },
+                    continueTrack = state.continueTrack,
+                    onContinue = { onAction(LibraryAction.ContinueListening) },
                     header = chips,
                 )
                 else -> TrackList(

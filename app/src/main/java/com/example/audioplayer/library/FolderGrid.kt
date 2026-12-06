@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.R
+import com.example.audioplayer.domain.Track
 
 /** The folders as square tiles, below [header], which scrolls away with them. */
 @Composable
@@ -41,6 +42,8 @@ fun FolderGrid(
     folders: List<FolderTile>,
     gridState: LazyGridState,
     onOpen: (String?) -> Unit,
+    continueTrack: Track?,
+    onContinue: () -> Unit,
     header: @Composable () -> Unit,
 ) {
     LazyVerticalGrid(
@@ -55,6 +58,11 @@ fun FolderGrid(
         item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
             // The chips pad themselves, and scroll from one edge of the screen to the other.
             Box(Modifier.outset(EdgePadding)) { header() }
+        }
+        if (continueTrack != null) {
+            item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
+                ContinueCard(continueTrack, onContinue, Modifier.padding(top = 4.dp, bottom = 4.dp))
+            }
         }
         // A null key, for the tracks without a folder, cannot be an item key.
         items(folders, key = { it.key?.let { key -> "folder:$key" } ?: "single" }) { folder ->
