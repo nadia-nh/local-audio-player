@@ -53,13 +53,16 @@ interface TrackDao {
      * categories, but takes the new URI, so importing a moved file again repairs it. It also
      * takes the new artwork, and the new folder if there is one: a file picked on its own stays
      * in the folder it was in.
+     *
+     * Returns true if the file was new, false if it was already stored.
      */
     @Transaction
-    suspend fun addOrRelink(track: TrackEntity) {
-        if (insert(track) != -1L) return
+    suspend fun addOrRelink(track: TrackEntity): Boolean {
+        if (insert(track) != -1L) return true
         if (track.sizeBytes != null) relink(track.fileName, track.sizeBytes, track.uri)
         setArtwork(track.uri, track.artworkPath)
         track.folderKey?.let { setFolder(track.uri, it, track.folderName, track.folderCoverPath) }
+        return false
     }
 
     /** The image files still in use. */

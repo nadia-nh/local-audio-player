@@ -215,6 +215,15 @@ class LibraryDaoTest {
     }
 
     @Test
+    fun addingSaysWhetherTheFileWasNew() = runTest {
+        assertEquals(true, tracks.addOrRelink(track("a")))
+        assertEquals(false, tracks.addOrRelink(track("a")))
+        // The same name and size under a new URI is the same file.
+        assertEquals(false, tracks.addOrRelink(track("a").copy(uri = "content://moved")))
+        assertEquals(1, allTracks().size)
+    }
+
+    @Test
     fun allLinksCanBeObserved() = runTest {
         add("a", "b")
         val (a, b) = allTracks()
