@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
@@ -23,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +39,8 @@ import com.example.audioplayer.domain.PlaybackState
 @Composable
 fun MiniPlayer(
     playback: PlaybackState,
+    /** The loaded track's picture, if it has one. */
+    coverPath: String?,
     onTogglePlayPause: () -> Unit,
     onOpen: () -> Unit,
 ) {
@@ -66,10 +72,15 @@ fun MiniPlayer(
                 drawStopIndicator = {},
             )
             Row(
-                modifier = Modifier.padding(start = 24.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Artwork(
+                    path = coverPath,
+                    placeholder = Icons.Filled.MusicNote,
+                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)),
+                )
+                Column(modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                     Text(
                         text = playback.title,
                         style = MaterialTheme.typography.titleLarge,

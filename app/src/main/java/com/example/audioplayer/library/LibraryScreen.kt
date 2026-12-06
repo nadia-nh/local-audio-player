@@ -71,7 +71,12 @@ fun LibraryScreen(
     }
 
     if (isPlayerOpen && state.playback.trackId != null) {
-        PlayerScreen(state.playback, onAction, onClose = { isPlayerOpen = false })
+        PlayerScreen(
+            playback = state.playback,
+            track = state.playingTrack,
+            onAction = onAction,
+            onClose = { isPlayerOpen = false },
+        )
         return
     }
     if (isSettingsOpen) {
@@ -133,6 +138,7 @@ fun LibraryScreen(
             if (state.playback.trackId != null) {
                 MiniPlayer(
                     playback = state.playback,
+                    coverPath = state.playingTrack?.coverPath,
                     onTogglePlayPause = { onAction(LibraryAction.TogglePlayPause) },
                     onOpen = { isPlayerOpen = true },
                 )

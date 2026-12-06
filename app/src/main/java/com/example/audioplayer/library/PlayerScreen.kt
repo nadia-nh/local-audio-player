@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Forward30
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RepeatOne
@@ -43,17 +45,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.R
 import com.example.audioplayer.domain.PlaybackState
+import com.example.audioplayer.domain.Track
 
-/** The full player: seek bar, skips, play or pause, stop and loop. */
+private val MaxCover = 320.dp
+private val MinCover = 120.dp
+
+// The room the title, the seek bar and the controls need, with the padding around them.
+private val ControlsAndTitle = 340.dp
+
+/** The full player: picture, seek bar, skips, play or pause, stop and loop. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerScreen(
     playback: PlaybackState,
+    /** The track [playback] is about, for its picture and folder. */
+    track: Track?,
     onAction: (LibraryAction) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -72,6 +84,9 @@ fun PlayerScreen(
         },
     ) { innerPadding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(innerPadding)) {
+            // Named here, as the column inside cannot reach the box's own values.
+            val width = maxWidth
+            val height = maxHeight
             // The title takes the space above, so the controls sit low, within reach. Scrolls,
             // so that nothing is cut off in landscape or with large text.
             Column(
@@ -85,11 +100,34 @@ fun PlayerScreen(
             ) {
                 // Evens out the space on both sides of the title.
                 Box(Modifier)
-                Text(
-                    text = playback.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    textAlign = TextAlign.Center,
-                )
+                // The picture takes what is left once the controls have their room. It is left
+                // out when that is too little, as in landscape.
+                val coverSize = minOf(MaxCover, width - 48.dp, height - ControlsAndTitle)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (coverSize >= MinCover) {
+                        Artwork(
+                            path = track?.coverPath,
+                            placeholder = Icons.Filled.MusicNote,
+                            modifier = Modifier.size(coverSize).clip(RoundedCornerShape(16.dp)),
+                        )
+                    }
+                    Text(
+                        text = playback.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center,
+                    )
+                    track?.folder?.name?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
