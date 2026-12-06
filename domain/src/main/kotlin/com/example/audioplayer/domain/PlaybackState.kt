@@ -9,4 +9,6 @@ data class PlaybackState(
     val positionMs: Long = 0,
     val durationMs: Long = 0,
     val error: String? = null,
+    /** How fast it plays, as a multiple of normal. Kept between runs, so not reset by a stop. */
+    val speed: Float = PlaybackSpeeds.NORMAL,
 )
