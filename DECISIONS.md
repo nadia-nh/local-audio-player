@@ -1,6 +1,6 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md) and none is started.
+State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); step 18 is done.
 
 ## Where things stand
 
@@ -12,11 +12,12 @@ State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are p
 | UI pass: icons, player, dialogs, folder tiles | Done and checked on the emulator, light and dark themes |
 | 14–17: color themes and the settings page | Done and checked on the emulator, including restart and rotation |
 | Mini player progress bar, padding and text | Done and checked on the emulator, portrait and landscape, light and dark |
-| 18–27: more UI changes, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
+| 18: progress on partly played tracks | Done and checked on the emulator, portrait and landscape, light and dark |
+| 19–27: more UI changes, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
-Tests: 14 unit tests for the domain, 17 for `LibraryViewModel`, 4 for the folder tiles, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 15 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
+Tests: 16 unit tests for the domain, 17 for `LibraryViewModel`, 4 for the folder tiles, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 15 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
 
 ## Decisions you approved
 
@@ -79,6 +80,7 @@ These weren't spelled out in the plan, so change any you disagree with.
 - The category chips, and the top bar, scroll away to leave room in landscape.
 - An empty category or folder says "No tracks here" and offers no import.
 - The loaded track is highlighted. Each row has a menu button; long-press still works.
+- A track with saved progress shows a thin bar under its duration. A finished track shows none, as it restarts. On the loaded track the bar follows the saved position (about every 5 s), not live. Every row keeps room for the bar so rows stay one height.
 - The queue is the open folder's list as shown when you tap. Changing the filter afterwards leaves the queue alone.
 - Imports run in the ViewModel, so rotation doesn't cancel them (by design; not tested with a large import).
 - The selected filter and the open folder survive rotation, not the process being killed.
@@ -215,7 +217,7 @@ What was run on the emulator, with no crashes:
 - **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. `DECISIONS.md` itself has been tracked in git since 2026-12-05.
 - **Builds:** `.\gradlew build -Pksp.incremental=false`. Database tests: `.\gradlew :data:connectedDebugAndroidTest -Pksp.incremental=false`. Check the build succeeded before committing or installing.
 - **Emulator:** `dev_phone`, API 37, lock screen disabled. Check the app's data before clearing or overwriting it. Ask before changing device settings.
-- **Next work:** [ROADMAP.md](ROADMAP.md), step 18 first. Not checked so far: a real phone, a long list, large system font sizes.
+- **Next work:** [ROADMAP.md](ROADMAP.md), step 19 next. Not checked so far: a real phone, a long list, large system font sizes.
 - **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`.
 
 ### Not mine, still uncommitted

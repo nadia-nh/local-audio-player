@@ -32,6 +32,7 @@ Small, self-contained changes first, then the ones that touch the player, then t
 
 ### 18. Progress on partly played tracks
 
+- [x] **Done 2026-12-05.** A 3 dp bar under the duration, from the new `Track.playedFraction`. Built and tested; checked on the emulator in portrait, landscape, light and dark. Two differences from the design: the loaded track's bar follows the saved position, so it moves about every 5 s rather than live (the mini player above it is live), and the bar's space is kept in every row so rows stay one height. "Time left" text was not added.
 - **What:** under each track's duration in the list, a thin progress bar, or "34:10 left". Nothing for a track at 0, and a finished track (position within a second of its end) shows as not started, matching the resume rule.
 - **Design:** `Track` already has `positionMs` and `durationMs`, so this is display only. Default: a thin bar under the duration, because it reads at a glance in a long list; "left" text can follow if the bar feels too faint. The loaded track's row uses live `PlaybackState`, not the stored position, so it moves while playing.
 - **Touches:** `TrackList.kt`, maybe a small helper next to `Track.startPositionMs`, `strings.xml`.
