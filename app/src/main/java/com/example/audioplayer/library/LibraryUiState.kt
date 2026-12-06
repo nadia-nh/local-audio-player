@@ -2,6 +2,8 @@ package com.example.audioplayer.library
 
 import com.example.audioplayer.domain.Category
 import com.example.audioplayer.domain.CategoryFilter
+import com.example.audioplayer.domain.ImportProgress
+import com.example.audioplayer.domain.ImportResult
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 
@@ -26,6 +28,10 @@ data class LibraryUiState(
     val playingTrack: Track? = null,
     /** Set while a track's categories are being edited. */
     val editor: TrackEditor? = null,
+    /** Set while an import runs. A total of 0 means the files are still being looked for. */
+    val importProgress: ImportProgress? = null,
+    /** What the last import did, until the screen has shown it. */
+    val importResult: ImportResult? = null,
     /**
      * The track to offer on the home screen: the last one played, if it was left part way and
      * nothing is loaded. Null otherwise.

@@ -12,6 +12,8 @@ sealed interface LibraryAction {
     data object ContinueListening : LibraryAction
     data class Import(val uris: List<String>) : LibraryAction
     data class ImportFolder(val treeUri: String) : LibraryAction
+    /** The screen has told the user what the last import did. */
+    data object ImportResultShown : LibraryAction
     data class CreateCategory(val name: String) : LibraryAction
     data class RenameCategory(val id: Long, val name: String) : LibraryAction
     data class DeleteCategory(val id: Long) : LibraryAction

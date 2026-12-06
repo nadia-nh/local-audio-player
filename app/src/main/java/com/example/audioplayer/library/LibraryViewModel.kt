@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audioplayer.domain.Category
 import com.example.audioplayer.domain.CategoryFilter
+import com.example.audioplayer.domain.ImportProgress
+import com.example.audioplayer.domain.ImportResult
 import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.PlaybackController
 import com.example.audioplayer.domain.Track
@@ -66,13 +68,22 @@ class LibraryViewModel @Inject constructor(
         categories to filterCounts(scope, categoryIds)
     }
 
+    // The import that is running, and what the last one did until the screen has said so.
+    private val importProgress = MutableStateFlow<ImportProgress?>(null)
+    private val importResult = MutableStateFlow<ImportResult?>(null)
+
+    private val overlays = combine(editor, importProgress, importResult) { editing, progress, result ->
+        Triple(editing, progress, result)
+    }
+
     val uiState: StateFlow<LibraryUiState> = combine(
         chips,
         content,
         playbackWithTrack,
-        editor,
+        overlays,
         openFolder,
-    ) { (categories, counts), (selected, tracks, lastPlayed), (playback, playing), editing, open ->
+    ) { (categories, counts), (selected, tracks, lastPlayed), (playback, playing), overlay, open ->
+        val (editing, importing, imported) = overlay
         LibraryUiState(
             isLoading = false,
             categories = categories,
@@ -84,6 +95,8 @@ class LibraryViewModel @Inject constructor(
             playback = playback,
             playingTrack = playing,
             editor = editing,
+            importProgress = importing,
+            importResult = imported,
             continueTrack = lastPlayed.takeIf {
                 open == null && selected == CategoryFilter.All && playback.trackId == null
             }?.takeIf { it.playedFraction > 0f },
@@ -97,11 +110,9 @@ class LibraryViewModel @Inject constructor(
             LibraryAction.CloseFolder -> openFolder.value = null
             is LibraryAction.PlayTrack -> play(action.id)
             LibraryAction.ContinueListening -> continueListening()
-            // Importing runs here, so it carries on when the screen is rotated.
-            is LibraryAction.Import -> viewModelScope.launch { library.import(action.uris) }
-            is LibraryAction.ImportFolder -> viewModelScope.launch {
-                library.importFolder(action.treeUri)
-            }
+            is LibraryAction.Import -> runImport { library.import(action.uris, it) }
+            is LibraryAction.ImportFolder -> runImport { library.importFolder(action.treeUri, it) }
+            LibraryAction.ImportResultShown -> importResult.value = null
             is LibraryAction.CreateCategory -> createCategory(action.name.trim())
             is LibraryAction.RenameCategory -> renameCategory(action.id, action.name.trim())
             is LibraryAction.DeleteCategory -> deleteCategory(action.id)
@@ -123,6 +134,24 @@ class LibraryViewModel @Inject constructor(
             LibraryAction.SkipForward -> player.skipForward()
             is LibraryAction.Seek -> player.seekTo(action.positionMs)
             LibraryAction.ToggleLoop -> player.toggleLoop()
+        }
+    }
+
+    /**
+     * Runs an import here, so it carries on when the screen is rotated. One at a time: another
+     * asked for meanwhile is ignored, and the screen disables the buttons.
+     */
+    private fun runImport(import: suspend ((ImportProgress) -> Unit) -> ImportResult) {
+        if (importProgress.value != null) return
+        // Until a count is known, this shows as looking for files.
+        importProgress.value = ImportProgress(done = 0, total = 0)
+        importResult.value = null
+        viewModelScope.launch {
+            try {
+                importResult.value = import { importProgress.value = it }
+            } finally {
+                importProgress.value = null
+            }
         }
     }
 
