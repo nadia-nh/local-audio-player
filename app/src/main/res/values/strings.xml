@@ -8,6 +8,8 @@
     <string name="empty_library">No tracks yet</string>
     <string name="empty_filter">No tracks here</string>
     <string name="other_files">Other files</string>
+    <string name="continue_listening">Continue listening</string>
+    <string name="continue_detail">%1$s · %2$s left</string>
     <string name="back">Back</string>
     <plurals name="track_count">
         <item quantity="one">%1$d track</item>

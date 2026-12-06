@@ -20,8 +20,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import com.example.audioplayer.domain.Track
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** The picture to show for a track: its own, else its folder's cover. */
+val Track.coverPath: String? get() = artworkPath ?: folder?.coverPath
 
 /**
  * The picture at [path], cropped to fill, or [placeholder] while there is none to show. It is
