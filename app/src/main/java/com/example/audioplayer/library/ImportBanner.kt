@@ -43,6 +43,7 @@ fun ImportBanner(progress: ImportProgress, modifier: Modifier = Modifier) {
 /** For example "Added 12 tracks, 2 already in the library, 1 skipped". */
 @Composable
 fun importMessage(result: ImportResult): String {
+    if (result.failed) return stringResource(R.string.import_failed)
     if (result.isEmpty) return stringResource(R.string.import_none)
     val parts = buildList {
         add(

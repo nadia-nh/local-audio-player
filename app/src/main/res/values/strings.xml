@@ -22,6 +22,7 @@
     <string name="import_already_there">%1$d already in the library</string>
     <string name="import_skipped">%1$d skipped</string>
     <string name="import_none">No audio files found</string>
+    <string name="import_failed">The import stopped because of an error. Files added before it stay.</string>
     <string name="sleep_timer">Sleep timer</string>
     <string name="sleep_timer_off">Turn off the timer</string>
     <plurals name="sleep_timer_minutes">
