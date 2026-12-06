@@ -135,7 +135,7 @@ erDiagram
   - Done when: contrast tests pass for every preset in light and dark, and for custom colors.
 - [x] **15. Save and apply the theme.** Keep the choice in preferences, read before the first screen draws.
   - Done when: it survives a force-close, and the default looks as it did.
-- [ ] **16. Settings page.** Gear icon on the library screen; preset circles and the Light, Dark or System switch.
+- [x] **16. Settings page.** Gear icon on the library screen; preset circles and the Light, Dark or System switch.
   - Done when: a change applies at once and rotation keeps the page open.
 - [ ] **17. Custom theme editor.** Hue, saturation and brightness sliders and a hex field per color, a preview, Save and Cancel; warn when the accent is hard to see, without changing it.
   - Done when: custom colors survive a restart and rotation, and status bar icons stay visible.
