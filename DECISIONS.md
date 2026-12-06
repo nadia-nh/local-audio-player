@@ -25,7 +25,7 @@ State as of 2026-12-06 (the work was done on 2026-12-05), after step 17 of [PLAN
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
-Tests: 21 unit tests for the domain, 27 for `LibraryViewModel`, 4 for the folder tiles, 4 for the filter counts, 3 for the speed labels, 3 for the sleep timer label, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 17 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
+Tests: 21 unit tests for the domain, 28 for `LibraryViewModel`, 4 for the folder tiles, 4 for the filter counts, 3 for the speed labels, 3 for the sleep timer label, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 17 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
 
 ## Decisions you approved
 
@@ -181,6 +181,16 @@ These weren't spelled out in the plan, so change any you disagree with.
 - A failed track keeps its saved position, and importing the file again restores access.
 - A track removed from the library but already queued still plays when the queue reaches it.
 - If a track is gone before its queue starts, the next one plays instead (or the previous one, at the end), from its own saved position.
+
+### After the code review (2026-12-06)
+
+- **An import that fails says so** ("The import stopped because of an error. Files added before it stay.") instead of ending the app. Tested in `LibraryViewModelTest`; the test fails without the change.
+- **A position that can't be saved is skipped** and logged, so a full disk can't end the app while it plays with the screen off. The next save tries again. Not tested: `PositionSaver` has no tests.
+- **The controller drops a failed connection** and connects again on the next command, where before it kept the failure and threw on every later one. Not tested.
+- **Errors nothing handled in the app scope are logged**, not thrown, because ending the app would also end playback. This can hide a bug, so watch the log (`ApplicationScope`).
+- **The full player stays closed once playback has ended.** It used to reopen by itself when playback started again, as it can after the app is killed and brought back with the player open. Choosing Continue on the home screen now also leaves the player closed, as choosing a track does. Reproduced on the emulator with the old code and checked with the new.
+- **The seek bar stays where it was dropped** until the player is within 1.5 s of it, for at most a second, so it doesn't jump back for a moment. Tap and drag still land on target. **The jump itself was never seen, so the improvement is unconfirmed.**
+- Not done from the review: the library state is still rebuilt on every saved position and every 500 ms tick (it matters for large libraries).
 
 What was run on the emulator, with no crashes:
 
