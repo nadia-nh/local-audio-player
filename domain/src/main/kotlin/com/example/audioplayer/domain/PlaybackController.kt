@@ -27,4 +27,7 @@ interface PlaybackController {
 
     /** Plays at [speed] times normal, with the pitch kept. Remembered for every track and run. */
     fun setSpeed(speed: Float)
+
+    /** Starts [timer], replacing any running one, or cancels the running one if it is null. */
+    fun setSleepTimer(timer: SleepTimer?)
 }

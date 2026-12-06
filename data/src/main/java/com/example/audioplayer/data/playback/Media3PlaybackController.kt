@@ -2,13 +2,17 @@ package com.example.audioplayer.data.playback
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.example.audioplayer.domain.PlaybackController
 import com.example.audioplayer.domain.PlaybackState
+import com.example.audioplayer.domain.SleepTimer
+import com.example.audioplayer.domain.SleepTimerStatus
 import com.example.audioplayer.domain.Track
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -40,12 +44,19 @@ class Media3PlaybackController @Inject constructor(
 
     private fun connect() = connection ?: scope.async {
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        MediaController.Builder(context, token).buildAsync().await().also { c ->
-            c.addListener(object : Player.Listener {
-                override fun onEvents(player: Player, events: Player.Events) = publish(player)
+        MediaController.Builder(context, token)
+            .setListener(object : MediaController.Listener {
+                override fun onExtrasChanged(controller: MediaController, extras: Bundle) =
+                    publish(controller)
             })
-            publish(c)
-        }
+            .buildAsync()
+            .await()
+            .also { c ->
+                c.addListener(object : Player.Listener {
+                    override fun onEvents(player: Player, events: Player.Events) = publish(player)
+                })
+                publish(c)
+            }
     }.also { connection = it }
 
     /** For playback started outside the app, which a controller released by [stop] can't see. */
@@ -59,10 +70,20 @@ class Media3PlaybackController @Inject constructor(
             while (isActive) {
                 // The position raises no events, so poll it while something is observing.
                 val c = connection?.await()
-                if (c != null && c.isPlaying && _state.subscriptionCount.value > 0) publish(c)
+                // A running sleep timer counts down on screen even while paused.
+                val isTicking = c != null && (c.isPlaying || _state.value.sleepTimer != null)
+                if (c != null && isTicking && _state.subscriptionCount.value > 0) publish(c)
                 delay(500)
             }
         }
+    }
+
+    // Zero minutes means the end of the track.
+    private fun MediaController.startSleepTimer(minutes: Int) {
+        sendCustomCommand(
+            SessionCommand(SleepTimerProtocol.COMMAND_SET, Bundle.EMPTY),
+            Bundle().apply { putInt(SleepTimerProtocol.ARG_MINUTES, minutes) },
+        )
     }
 
     private fun command(block: MediaController.() -> Unit) {
@@ -111,11 +132,37 @@ class Media3PlaybackController @Inject constructor(
 
     override fun setSpeed(speed: Float) = command { setPlaybackSpeed(speed) }
 
+    override fun setSleepTimer(timer: SleepTimer?) = command {
+        when (timer) {
+            null -> sendCustomCommand(
+                SessionCommand(SleepTimerProtocol.COMMAND_CANCEL, Bundle.EMPTY),
+                Bundle.EMPTY,
+            )
+            is SleepTimer.After -> startSleepTimer(timer.minutes)
+            SleepTimer.EndOfTrack -> startSleepTimer(minutes = 0)
+        }
+    }
+
     override fun toggleLoop() = command {
         repeatMode = if (repeatMode == Player.REPEAT_MODE_ONE) {
             Player.REPEAT_MODE_OFF
         } else {
             Player.REPEAT_MODE_ONE
+        }
+    }
+
+    // The service publishes the timer in the session's extras.
+    private fun sleepTimerOf(player: Player): SleepTimerStatus? {
+        val extras = (player as? MediaController)?.sessionExtras ?: return null
+        val deadline = extras.getLong(SleepTimerProtocol.EXTRA_DEADLINE, 0L)
+        return when {
+            extras.getBoolean(SleepTimerProtocol.EXTRA_END_OF_TRACK, false) ->
+                SleepTimerStatus(atEndOfTrack = true, remainingMs = 0)
+            deadline > 0 -> SleepTimerStatus(
+                atEndOfTrack = false,
+                remainingMs = (deadline - System.currentTimeMillis()).coerceAtLeast(0),
+            )
+            else -> null
         }
     }
 
@@ -129,6 +176,7 @@ class Media3PlaybackController @Inject constructor(
             durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0,
             error = player.playerError?.errorCodeName,
             speed = player.playbackParameters.speed,
+            sleepTimer = sleepTimerOf(player),
         )
     }
 }

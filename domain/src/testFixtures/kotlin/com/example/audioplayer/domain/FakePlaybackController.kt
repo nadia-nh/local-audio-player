@@ -27,6 +27,7 @@ class FakePlaybackController : PlaybackController {
                 positionMs = track.startPositionMs,
                 durationMs = track.durationMs,
                 speed = it.speed,
+                sleepTimer = it.sleepTimer,
             )
         }
     }
@@ -55,6 +56,18 @@ class FakePlaybackController : PlaybackController {
 
     override fun setSpeed(speed: Float) {
         _state.update { it.copy(speed = speed) }
+    }
+
+    override fun setSleepTimer(timer: SleepTimer?) {
+        _state.update {
+            it.copy(
+                sleepTimer = when (timer) {
+                    null -> null
+                    is SleepTimer.After -> SleepTimerStatus(false, timer.minutes * 60_000L)
+                    SleepTimer.EndOfTrack -> SleepTimerStatus(true, 0)
+                },
+            )
+        }
     }
 
     private companion object {
