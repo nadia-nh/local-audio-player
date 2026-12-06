@@ -36,6 +36,16 @@ class FakePlaybackControllerTest {
     }
 
     @Test
+    fun theSpeedIsKeptForTheNextTrackAndAfterAStop() {
+        player.setSpeed(1.5f)
+        player.play(listOf(track), startIndex = 0)
+        assertEquals(1.5f, player.state.value.speed, 0f)
+
+        player.stop()
+        assertEquals(1.5f, player.state.value.speed, 0f)
+    }
+
+    @Test
     fun stopClearsTheCurrentTrack() {
         player.play(listOf(track), startIndex = 0)
 
