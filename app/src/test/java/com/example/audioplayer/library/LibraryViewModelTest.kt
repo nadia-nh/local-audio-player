@@ -113,6 +113,63 @@ class LibraryViewModelTest {
         assertEquals(listOf("a", "b", "c"), viewModel.titles)
     }
 
+    /** Leaves b, in the course folder, half played and the last one played. */
+    private suspend fun leaveBHalfPlayed() {
+        library.importedDurationMs = 60_000
+        fillFolders()
+        val b = library.observeTracks(CategoryFilter.All).first()[1]
+        library.savePosition(b.id, 30_000)
+        library.lastPlayedId = b.id
+    }
+
+    @Test
+    fun aPartlyPlayedLastTrackIsOfferedOnTheHomeScreen() = runTest {
+        leaveBHalfPlayed()
+        val viewModel = observedViewModel()
+
+        assertEquals("b", viewModel.uiState.value.continueTrack?.title)
+    }
+
+    @Test
+    fun nothingIsOfferedForATrackThatWasNotLeftPartWay() = runTest {
+        leaveBHalfPlayed()
+        val b = library.observeTracks(CategoryFilter.All).first()[1]
+        library.savePosition(b.id, 0)
+
+        assertNull(observedViewModel().uiState.value.continueTrack)
+    }
+
+    @Test
+    fun nothingIsOfferedWhileATrackIsLoadedOrInAFolderOrFiltered() = runTest {
+        leaveBHalfPlayed()
+        val viewModel = observedViewModel()
+
+        viewModel.onAction(LibraryAction.OpenFolder("content://course"))
+        assertNull(viewModel.uiState.value.continueTrack)
+
+        viewModel.onAction(LibraryAction.CloseFolder)
+        viewModel.onAction(LibraryAction.SelectFilter(CategoryFilter.Uncategorized))
+        assertNull(viewModel.uiState.value.continueTrack)
+
+        viewModel.onAction(LibraryAction.SelectFilter(CategoryFilter.All))
+        assertEquals("b", viewModel.uiState.value.continueTrack?.title)
+
+        player.play(viewModel.uiState.value.tracks, 0)
+        assertNull(viewModel.uiState.value.continueTrack)
+    }
+
+    @Test
+    fun continuingPlaysTheLastTrackWithItsFolderQueued() = runTest {
+        leaveBHalfPlayed()
+        val viewModel = observedViewModel()
+
+        viewModel.onAction(LibraryAction.ContinueListening)
+
+        assertEquals(listOf("b", "c"), player.queue.map { it.title })
+        assertEquals("b", viewModel.uiState.value.playback.title)
+        assertEquals(30_000L, viewModel.uiState.value.playback.positionMs)
+    }
+
     @Test
     fun theTracksPickedOnTheirOwnOpenLikeAFolder() = runTest {
         fillFolders()
