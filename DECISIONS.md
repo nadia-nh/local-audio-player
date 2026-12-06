@@ -1,6 +1,6 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md).
+State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md) and none is started.
 
 ## Where things stand
 
@@ -11,6 +11,8 @@ State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md).
 | Device checks under "Testing" | **Not run** |
 | UI pass: icons, player, dialogs, folder tiles | Done and checked on the emulator, light and dark themes |
 | 14–17: color themes and the settings page | Done and checked on the emulator, including restart and rotation |
+| Mini player progress bar, padding and text | Done and checked on the emulator, portrait and landscape, light and dark |
+| 18–27: more UI changes, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
@@ -30,6 +32,8 @@ Tests: 14 unit tests for the domain, 17 for `LibraryViewModel`, 4 for the folder
 | Home screen of folder tiles with local cover images, beyond the original MVP scope | Modelled on the Podcast Addict grid, with folders in place of podcasts |
 | Settings page for the app's colors, beyond the original MVP scope | Seven presets, and a custom theme of two colors: accent and background |
 | A Light, Dark or System switch | Added to the settings plan |
+| A progress bar, more padding and larger text in the mini player | Asked for after step 17 |
+| Ten more steps (18–27) in [ROADMAP.md](ROADMAP.md): partly played progress, a "Continue listening" card, cover art in both players, empty states and chip counts, a clearer categories button, import progress and result, a shorter landscape mini player, transitions, **playback speed and a sleep timer** | Approved 2026-12-05 after a second walkthrough. Speed and the timer were "Not in the MVP" in the plan, so this widens the scope. Same process: one step at a time, wait for your OK |
 
 ## Decisions I made
 
@@ -102,6 +106,7 @@ These weren't spelled out in the plan, so change any you disagree with.
 ### Player
 
 - A mini player (progress, title, time, play/pause) sits under the library while a track is loaded. Tapping it opens the full player.
+- The mini player's progress bar is 6 dp, runs to the edges, and has a visible track in the outline color, with no gap or stop dot. The title is a larger, semibold style, with 24 dp padding on the left and 20 dp on the right. In landscape this makes it take about a quarter of the screen height (step 24 in the roadmap).
 - The full player is a screen over the library, not a bottom sheet or a navigation destination. The down arrow or Back returns. No navigation library was added.
 - Stop closes the full player. Choosing a track from the list stays on the list.
 - The title sits above; the seek bar and one row of controls sit low: loop, back 30 s, play or pause, forward 30 s, stop.
@@ -162,6 +167,7 @@ What was run on the emulator, with no crashes:
 | Finished tracks saved at their end | Choosing another track after one had finished stored its end position. Seen on the emulator | The saver remembers that the track ended. The start-over rule above also covers it |
 | Resource build failure | An unescaped apostrophe in a new string stopped the build with a `Failed to flatten XML` error | Renamed the string and removed the apostrophe |
 | Emulator froze briefly after reboot | "System UI isn't responding" | Emulator issue; choosing Wait cleared it |
+| Emulator froze after long scripted use | "System isn't responding" and late taps, so a scripted walkthrough drifted (a stray track started, a dialog opened late). A looping `uiautomator dump` hung | Stopped the loop and rebooted the emulator with your OK. Your Blue and System settings were restored exactly. For long runs, use direct taps with waits and screenshots instead of repeated dumps |
 
 ### Mistakes on my side
 
@@ -200,8 +206,7 @@ What was run on the emulator, with no crashes:
 
 ### Ideas not taken up
 
-- Artwork in the mini player and full player, and in the media notification.
-- Saved position shown on partly played tracks.
+- Artwork in the media notification and lock screen. (Artwork in the mini and full players, and the saved position on partly played tracks, are now steps 20 and 18 of the roadmap.)
 - A theme colour matching the launcher icon, in place of the default purple.
 
 ## Working notes (for picking this up again)
@@ -210,6 +215,7 @@ What was run on the emulator, with no crashes:
 - **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. `DECISIONS.md` itself has been tracked in git since 2026-12-05.
 - **Builds:** `.\gradlew build -Pksp.incremental=false`. Database tests: `.\gradlew :data:connectedDebugAndroidTest -Pksp.incremental=false`. Check the build succeeded before committing or installing.
 - **Emulator:** `dev_phone`, API 37, lock screen disabled. Check the app's data before clearing or overwriting it. Ask before changing device settings.
+- **Next work:** [ROADMAP.md](ROADMAP.md), step 18 first. Not checked so far: a real phone, a long list, large system font sizes.
 - **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`.
 
 ### Not mine, still uncommitted

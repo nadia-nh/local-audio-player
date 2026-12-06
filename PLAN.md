@@ -28,7 +28,7 @@ An offline Android app: import local audio, sort it into your own categories, an
 | Network | None | No `INTERNET` permission; no analytics or remote artwork |
 | Platform | Phone, portrait and landscape | Kotlin, Compose, minSdk 26, compile and target SDK 37 |
 
-**Not in the MVP:** playlists, playback speed, sleep timer, search, A–B looping, home screen widget, backup and export.
+**Not in the MVP:** playlists, search, A–B looping, home screen widget, backup and export. (Playback speed and the sleep timer were on this list; approved on 2026-12-05 and planned as steps 26 and 27 in [ROADMAP.md](ROADMAP.md).)
 
 **Planned for V2:** copy files into app storage on import, so moving or deleting originals doesn't break playback.
 
@@ -139,6 +139,8 @@ erDiagram
   - Done when: a change applies at once and rotation keeps the page open.
 - [x] **17. Custom theme editor.** Hue, saturation and brightness sliders and a hex field per color, a preview, Save and Cancel; warn when the accent is hard to see, without changing it.
   - Done when: custom colors survive a restart and rotation, and status bar icons stay visible.
+
+Steps 18–27 (more UI changes, playback speed and a sleep timer) are in [ROADMAP.md](ROADMAP.md).
 
 ## Reference code
 
