@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.R
@@ -148,6 +149,7 @@ fun LibraryScreen(
         val chips = @Composable {
             FilterChips(
                 categories = state.categories,
+                counts = state.counts,
                 selected = state.filter,
                 onSelect = { onAction(LibraryAction.SelectFilter(it)) },
             )
@@ -158,6 +160,7 @@ fun LibraryScreen(
                 state.tracks.isEmpty() -> {
                     chips()
                     EmptyState(
+                        filter = state.filter,
                         // A folder that has run out of tracks is not an empty library.
                         isLibraryEmpty = openFolder == null && state.filter == CategoryFilter.All,
                         onImportFiles = onImportFiles,
@@ -227,6 +230,7 @@ private fun ImportMenu(onImportFiles: () -> Unit, onImportFolder: () -> Unit) {
 @Composable
 private fun FilterChips(
     categories: List<Category>,
+    counts: FilterCounts,
     selected: CategoryFilter,
     onSelect: (CategoryFilter) -> Unit,
 ) {
@@ -243,15 +247,19 @@ private fun FilterChips(
             FilterChip(
                 selected = filter == selected,
                 onClick = { onSelect(filter) },
-                label = { Text(label) },
+                label = { Text(stringResource(R.string.chip_with_count, label, counts[filter])) },
             )
         }
     }
 }
 
-/** An empty library offers import; an empty category or folder only says so. */
+/**
+ * An empty library offers import. An empty category says how to fill it, and an empty folder or
+ * Uncategorized only says so.
+ */
 @Composable
 private fun EmptyState(
+    filter: CategoryFilter,
     isLibraryEmpty: Boolean,
     onImportFiles: () -> Unit,
     onImportFolder: () -> Unit,
@@ -263,10 +271,24 @@ private fun EmptyState(
     ) {
         Text(
             text = stringResource(
-                if (isLibraryEmpty) R.string.empty_library else R.string.empty_filter,
+                when {
+                    isLibraryEmpty -> R.string.empty_library
+                    filter is CategoryFilter.One -> R.string.empty_category
+                    filter == CategoryFilter.Uncategorized -> R.string.empty_uncategorized
+                    else -> R.string.empty_filter
+                },
             ),
             style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
         )
+        if (filter is CategoryFilter.One && !isLibraryEmpty) {
+            Text(
+                text = stringResource(R.string.empty_category_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
         if (isLibraryEmpty) {
             Button(onClick = onImportFiles) { Text(stringResource(R.string.import_files)) }
             Button(onClick = onImportFolder) { Text(stringResource(R.string.import_folder)) }

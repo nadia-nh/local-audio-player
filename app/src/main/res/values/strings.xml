@@ -7,6 +7,10 @@
     <string name="filter_uncategorized">Uncategorized</string>
     <string name="empty_library">No tracks yet</string>
     <string name="empty_filter">No tracks here</string>
+    <string name="empty_category">Nothing in this category yet</string>
+    <string name="empty_category_hint">Open a folder, then use the three dots on a track to add it.</string>
+    <string name="empty_uncategorized">Every track is in a category</string>
+    <string name="chip_with_count">%1$s · %2$d</string>
     <string name="other_files">Other files</string>
     <string name="continue_listening">Continue listening</string>
     <string name="continue_detail">%1$s · %2$s left</string>
