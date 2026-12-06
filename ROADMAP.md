@@ -58,6 +58,7 @@ Small, self-contained changes first, then the ones that touch the player, then t
 
 ### 21. Better empty states and counts on the category chips
 
+- [x] **Done 2026-12-05.** Chips read "Name · count". **Not "no new query" as designed:** counting needed which categories each track is in, so `LibraryRepository.observeTrackCategories()` was added (with a DAO query and a DB test), and the counts are worked out in the app by `filterCounts`. Inside an open folder the counts are for that folder, so a chip never promises more tracks than the folder holds. An empty category says "Nothing in this category yet" with a hint, Uncategorized says every track is in a category, and an empty folder keeps "No tracks here". New tests: 4 for the counts, 1 for the ViewModel, 1 instrumented. Checked on the emulator in portrait, light theme: the counts and the empty category. **Dark and custom themes, landscape and the Uncategorized empty message not looked at.**
 - **What:** an empty category says what to do (for example "Add tracks from a track's menu") instead of only "No tracks here"; an empty library keeps its two import buttons. Each chip shows its track count, e.g. "Podcasts 12".
 - **Design:** counts come from the tracks already in the UI state, no new query. The count for a chip respects nothing else (it is the whole category, not the folder you are in). Default: counts on every chip including All and Uncategorized.
 - **Touches:** `LibraryScreen.kt`, `LibraryViewModel.kt` or `LibraryUiState.kt`, `strings.xml`, ViewModel test.
