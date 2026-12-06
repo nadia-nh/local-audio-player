@@ -82,6 +82,7 @@ Small, self-contained changes first, then the ones that touch the player, then t
 
 ### 24. A shorter mini player in landscape
 
+- [x] **Done 2026-12-05, with a smaller gain than the check asked for.** In landscape the mini player is one line (title and time side by side), with a 40 dp picture and less padding. It went from about 23% to 21% of the screen height; the progress bar and the gesture bar are most of the rest. **"At least four rows fit" was not met:** the top bar and chips take about 40% of the landscape height until the list is scrolled, so only about 2.5 rows show at first. Fixing that means changing the top bar or chips, not the mini player, and I haven't done it. Portrait unchanged.
 - **What:** in landscape the mini player takes about a quarter of the screen (about 2.5 list rows visible after the larger text and padding).
 - **Design:** in landscape use less vertical padding and a smaller title style (still larger than before the font change), and put the time on the same line as the title. Portrait stays as it is.
 - **Touches:** `MiniPlayer.kt` only, plus a small orientation check.
