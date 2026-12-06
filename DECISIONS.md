@@ -1,6 +1,6 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 and 19 are done.
+State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 to 20 are done.
 
 ## Where things stand
 
@@ -14,11 +14,12 @@ State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are p
 | Mini player progress bar, padding and text | Done and checked on the emulator, portrait and landscape, light and dark |
 | 18: progress on partly played tracks | Done and checked on the emulator, portrait and landscape, light and dark |
 | 19: "Continue listening" card | Done and checked on the emulator in portrait. Landscape not looked at |
-| 20–27: more UI changes, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
+| 20: cover art in both players | Done and checked on the emulator, portrait and landscape |
+| 21–27: more UI changes, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
-Tests: 16 unit tests for the domain, 21 for `LibraryViewModel`, 4 for the folder tiles, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 15 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
+Tests: 16 unit tests for the domain, 22 for `LibraryViewModel`, 4 for the folder tiles, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 15 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
 
 ## Decisions you approved
 
@@ -120,7 +121,8 @@ These weren't spelled out in the plan, so change any you disagree with.
 - The full player is a screen over the library, not a bottom sheet or a navigation destination. The down arrow or Back returns. No navigation library was added.
 - Stop closes the full player. Choosing a track from the list stays on the list.
 - The title sits above; the seek bar and one row of controls sit low: loop, back 30 s, play or pause, forward 30 s, stop.
-- Neither player shows artwork.
+- Both players show the track's picture: its own, else its folder's cover, else a music-note icon. The mini player has a 48 dp thumbnail. The full player has a square picture up to 320 dp with the title and folder name under it. The picture is left out when less than 120 dp would fit, so in landscape the full player is as before plus the folder name.
+- The loaded track is looked up in the library when it changes (`LibraryUiState.playingTrack`), so the picture is right even when the list on screen is filtered. `PlaybackState` is unchanged.
 - Tapping the media notification opens the app where you left it. The service now sets a session activity from the app's launch intent.
 - While the player is open, the library's scroll position is kept (by design; not tested with a long list).
 
@@ -216,7 +218,7 @@ What was run on the emulator, with no crashes:
 
 ### Ideas not taken up
 
-- Artwork in the media notification and lock screen. (Artwork in the mini and full players, and the saved position on partly played tracks, are now steps 20 and 18 of the roadmap.)
+- Artwork in the media notification and lock screen. (Artwork in the mini and full players, and the saved position on partly played tracks, are done: steps 20 and 18 of the roadmap.)
 - A theme colour matching the launcher icon, in place of the default purple.
 
 ## Working notes (for picking this up again)
@@ -225,7 +227,7 @@ What was run on the emulator, with no crashes:
 - **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. `DECISIONS.md` itself has been tracked in git since 2026-12-05.
 - **Builds:** `.\gradlew build -Pksp.incremental=false`. Database tests: `.\gradlew :data:connectedDebugAndroidTest -Pksp.incremental=false`. Check the build succeeded before committing or installing.
 - **Emulator:** `dev_phone`, API 37, lock screen disabled. Check the app's data before clearing or overwriting it. Ask before changing device settings.
-- **Next work:** [ROADMAP.md](ROADMAP.md), step 20 next. Not checked so far: a real phone, a long list, large system font sizes.
+- **Next work:** [ROADMAP.md](ROADMAP.md), step 21 next. Not checked so far: a real phone, a long list, large system font sizes.
 - **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`.
 
 ### Not mine, still uncommitted

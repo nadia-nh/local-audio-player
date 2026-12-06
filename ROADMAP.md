@@ -49,6 +49,7 @@ Small, self-contained changes first, then the ones that touch the player, then t
 
 ### 20. Cover art in the mini player and full player
 
+- [x] **Done 2026-12-05.** `LibraryUiState.playingTrack` (looked up when the loaded track changes), a thumbnail in `MiniPlayer` and a picture plus folder name in `PlayerScreen`. Checked on the emulator in portrait and landscape with a track that has a picture and one that has none; the picture is hidden in landscape because the controls need the height. One new ViewModel test. Not done: the notification and lock screen picture.
 - **What:** the full player shows a large cover above the title (and the folder name); the mini player gets a small square thumbnail on the left.
 - **Design:** use what the tiles and rows already use: the track's own embedded picture, else its folder's cover, else the icon. `Artwork.kt` already loads these copies from the app's files, so no new loading code or library. `PlaybackState` has only `trackId` and `title`, so the screen looks the track up in the library state, or the state gains an artwork path; I'd prefer the lookup, so the domain stays as it is.
 - **Open question:** the media notification and lock screen could show the same picture. [Not in this step; separate if wanted.]
