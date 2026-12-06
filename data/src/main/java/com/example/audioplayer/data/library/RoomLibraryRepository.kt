@@ -95,6 +95,9 @@ class RoomLibraryRepository @Inject constructor(
         )
     }
 
+    override suspend fun getLastPlayed(): Track? =
+        lastPlayed.trackId?.let { getTracks(listOf(it)).firstOrNull() }
+
     override suspend fun getCategoryIds(trackId: Long): Set<Long> =
         categoryDao.idsForTrack(trackId).toSet()
 

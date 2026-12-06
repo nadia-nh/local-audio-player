@@ -10,6 +10,9 @@ interface LibraryRepository {
     /** Returns the tracks that exist among [ids], in no guaranteed order. */
     suspend fun getTracks(ids: List<Long>): List<Track>
 
+    /** The track that played last, or null if there is none or it has been removed. */
+    suspend fun getLastPlayed(): Track?
+
     /**
      * Adds the files at [uris] and keeps access to them. A file that is already in the library, by
      * URI or by name and size, is not added again. A file that cannot be read is skipped.

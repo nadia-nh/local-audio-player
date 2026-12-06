@@ -40,6 +40,15 @@ class FakeLibraryRepository : LibraryRepository {
     override suspend fun getTracks(ids: List<Long>): List<Track> =
         library.value.tracks.filter { it.id in ids }
 
+    /** The length given to files that are imported from now on. */
+    var importedDurationMs = 0L
+
+    /** The ID that [getLastPlayed] looks up. */
+    var lastPlayedId: Long? = null
+
+    override suspend fun getLastPlayed(): Track? =
+        library.value.tracks.find { it.id == lastPlayedId }
+
     override suspend fun import(uris: List<String>) = add(uris, folder = null)
 
     private fun add(uris: List<String>, folder: TrackFolder?) {
@@ -50,7 +59,7 @@ class FakeLibraryRepository : LibraryRepository {
                     id = nextTrackId++,
                     uri = uri,
                     title = uri.substringAfterLast('/'),
-                    durationMs = 0,
+                    durationMs = importedDurationMs,
                     positionMs = 0,
                     folder = folder,
                 )
