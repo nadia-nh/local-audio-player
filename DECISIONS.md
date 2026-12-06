@@ -1,6 +1,6 @@
 # Decisions and challenges
 
-State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); step 18 is done.
+State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are planned in [ROADMAP.md](ROADMAP.md); steps 18 and 19 are done.
 
 ## Where things stand
 
@@ -13,11 +13,12 @@ State as of 2026-12-05, after step 17 of [PLAN.md](PLAN.md). Steps 18–27 are p
 | 14–17: color themes and the settings page | Done and checked on the emulator, including restart and rotation |
 | Mini player progress bar, padding and text | Done and checked on the emulator, portrait and landscape, light and dark |
 | 18: progress on partly played tracks | Done and checked on the emulator, portrait and landscape, light and dark |
-| 19–27: more UI changes, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
+| 19: "Continue listening" card | Done and checked on the emulator in portrait. Landscape not looked at |
+| 20–27: more UI changes, playback speed, sleep timer | **Planned, not started.** See [ROADMAP.md](ROADMAP.md) |
 
 All checks so far ran on an emulator (API 37), mostly through scripted taps and generated test audio. Nothing has run on a physical phone.
 
-Tests: 16 unit tests for the domain, 17 for `LibraryViewModel`, 4 for the folder tiles, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 15 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
+Tests: 16 unit tests for the domain, 21 for `LibraryViewModel`, 4 for the folder tiles, 3 for the error messages, 6 for the color schemes, 5 for color editing, 4 for `SettingsViewModel`, 15 instrumented database tests and 4 instrumented settings tests. The controller, service, file reading, library repository and Compose screens have no automated tests.
 
 ## Decisions you approved
 
@@ -84,6 +85,13 @@ These weren't spelled out in the plan, so change any you disagree with.
 - The queue is the open folder's list as shown when you tap. Changing the filter afterwards leaves the queue alone.
 - Imports run in the ViewModel, so rotation doesn't cancel them (by design; not tested with a large import).
 - The selected filter and the open folder survive rotation, not the process being killed.
+
+### Continue card
+
+- **Added `getLastPlayed()` to `LibraryRepository`.** The last track's ID lived only in preferences, so the ViewModel had no way to get the track.
+- A "Continue listening" card sits above the folder tiles on the home screen, with the All filter. It appears only while nothing is loaded, so after a restart or a stop, but not while the mini player shows a track. A track left at its start or finished gets no card, so Stop clears it.
+- Tapping it plays the track from its saved position with the other tracks of its folder queued, as if you had opened the folder and tapped it.
+- The card is re-evaluated when the library changes, which includes each saved position.
 
 ### Folder tiles
 
@@ -217,7 +225,7 @@ What was run on the emulator, with no crashes:
 - **Don't commit** `gradle.properties` or `gradle/gradle-daemon-jvm.properties`. `DECISIONS.md` itself has been tracked in git since 2026-12-05.
 - **Builds:** `.\gradlew build -Pksp.incremental=false`. Database tests: `.\gradlew :data:connectedDebugAndroidTest -Pksp.incremental=false`. Check the build succeeded before committing or installing.
 - **Emulator:** `dev_phone`, API 37, lock screen disabled. Check the app's data before clearing or overwriting it. Ask before changing device settings.
-- **Next work:** [ROADMAP.md](ROADMAP.md), step 19 next. Not checked so far: a real phone, a long list, large system font sizes.
+- **Next work:** [ROADMAP.md](ROADMAP.md), step 20 next. Not checked so far: a real phone, a long list, large system font sizes.
 - **UI testing so far:** `adb` taps located with `uiautomator dump`; playback state from `dumpsys media_session`; saved access from `dumpsys activity permissions`.
 
 ### Not mine, still uncommitted
