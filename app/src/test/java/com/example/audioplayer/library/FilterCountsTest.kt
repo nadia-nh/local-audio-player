@@ -39,6 +39,32 @@ class FilterCountsTest {
     }
 
     @Test
+    fun eachFilterShowsItsTracksInTheirOrder() {
+        fun ids(filter: CategoryFilter) = tracksMatching(tracks, categoryIds, filter).map { it.id }
+
+        assertEquals(listOf(1L, 2L, 3L, 4L), ids(CategoryFilter.All))
+        assertEquals(listOf(3L, 4L), ids(CategoryFilter.Uncategorized))
+        assertEquals(listOf(1L), ids(CategoryFilter.One(10)))
+        assertEquals(listOf(1L, 2L), ids(CategoryFilter.One(20)))
+        assertEquals(emptyList<Long>(), ids(CategoryFilter.One(99)))
+    }
+
+    @Test
+    fun everyCountIsTheSizeOfItsList() {
+        val counts = filterCounts(tracks, categoryIds)
+
+        listOf(
+            CategoryFilter.All,
+            CategoryFilter.Uncategorized,
+            CategoryFilter.One(10),
+            CategoryFilter.One(20),
+            CategoryFilter.One(99),
+        ).forEach { filter ->
+            assertEquals(counts[filter], tracksMatching(tracks, categoryIds, filter).size)
+        }
+    }
+
+    @Test
     fun anEmptyLibraryCountsZeroEverywhere() {
         assertEquals(FilterCounts(), filterCounts(emptyList(), emptyMap()))
     }

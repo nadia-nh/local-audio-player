@@ -32,3 +32,17 @@ fun filterCounts(tracks: List<Track>, categoryIds: Map<Long, Set<Long>>): Filter
         byCategory = byCategory,
     )
 }
+
+/**
+ * The tracks of [tracks] that [filter] shows, in their order, given the categories each is in
+ * ([categoryIds], by track ID). The same tracks as the database would give for the filter.
+ */
+fun tracksMatching(
+    tracks: List<Track>,
+    categoryIds: Map<Long, Set<Long>>,
+    filter: CategoryFilter,
+): List<Track> = when (filter) {
+    CategoryFilter.All -> tracks
+    CategoryFilter.Uncategorized -> tracks.filter { categoryIds[it.id].isNullOrEmpty() }
+    is CategoryFilter.One -> tracks.filter { filter.id in categoryIds[it.id].orEmpty() }
+}
