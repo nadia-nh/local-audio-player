@@ -129,7 +129,7 @@ erDiagram
 - [x] **13. Failure cases and hardening.** Missing files, revoked grants, corrupt audio, then the device checks below.
   - Done when: a deleted file shows an error and playback does not crash.
   - Status: passed on the emulator. **The device checks below are still to run.**
-- [ ] **14. Theme colors.** Full light and dark color sets for the presets (Purple, the default look, then Blue, Teal, Green, Orange, Red, Pink), and one from a custom accent and background. No new library.
+- [x] **14. Theme colors.** Full light and dark color sets for the presets (Purple, the default look, then Blue, Teal, Green, Orange, Red, Pink), and one from a custom accent and background. No new library.
   - Done when: contrast tests pass for every preset in light and dark, and for custom colors.
 - [ ] **15. Save and apply the theme.** Keep the choice in preferences, read before the first screen draws.
   - Done when: it survives a force-close, and the default looks as it did.
