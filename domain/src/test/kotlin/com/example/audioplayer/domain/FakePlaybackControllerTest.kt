@@ -46,6 +46,30 @@ class FakePlaybackControllerTest {
     }
 
     @Test
+    fun aSleepTimerCanBeStartedReplacedAndCancelled() {
+        player.play(listOf(track), startIndex = 0)
+
+        player.setSleepTimer(SleepTimer.After(30))
+        assertEquals(SleepTimerStatus(false, 30 * 60_000L), player.state.value.sleepTimer)
+
+        player.setSleepTimer(SleepTimer.EndOfTrack)
+        assertEquals(true, player.state.value.sleepTimer?.atEndOfTrack)
+
+        player.setSleepTimer(null)
+        assertEquals(null, player.state.value.sleepTimer)
+    }
+
+    @Test
+    fun stopEndsTheSleepTimer() {
+        player.play(listOf(track), startIndex = 0)
+        player.setSleepTimer(SleepTimer.After(15))
+
+        player.stop()
+
+        assertEquals(null, player.state.value.sleepTimer)
+    }
+
+    @Test
     fun stopClearsTheCurrentTrack() {
         player.play(listOf(track), startIndex = 0)
 
