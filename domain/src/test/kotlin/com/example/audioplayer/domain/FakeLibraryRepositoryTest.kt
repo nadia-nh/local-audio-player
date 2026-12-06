@@ -21,6 +21,25 @@ class FakeLibraryRepositoryTest {
     }
 
     @Test
+    fun anImportCountsWhatItAddedKnewAndSkipped() = runTest {
+        val fake = FakeLibraryRepository().apply { unreadable += "content://bad" }
+        fake.import(listOf("content://a"))
+
+        val result = fake.import(listOf("content://a", "content://b", "content://bad"))
+
+        assertEquals(ImportResult(added = 1, alreadyThere = 1, skipped = 1), result)
+    }
+
+    @Test
+    fun anImportReportsProgressAfterEachFile() = runTest {
+        val progress = mutableListOf<ImportProgress>()
+
+        library.import(listOf("content://a", "content://b")) { progress += it }
+
+        assertEquals(listOf(ImportProgress(1, 2), ImportProgress(2, 2)), progress)
+    }
+
+    @Test
     fun filtersSplitTracksByCategory() = runTest {
         library.import(listOf("content://a", "content://b"))
         library.createCategory("Talks")
