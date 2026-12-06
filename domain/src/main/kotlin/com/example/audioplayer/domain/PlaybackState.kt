@@ -11,4 +11,6 @@ data class PlaybackState(
     val error: String? = null,
     /** How fast it plays, as a multiple of normal. Kept between runs, so not reset by a stop. */
     val speed: Float = PlaybackSpeeds.NORMAL,
+    /** The sleep timer that is running, if any. */
+    val sleepTimer: SleepTimerStatus? = null,
 )
