@@ -1,6 +1,7 @@
 package com.example.audioplayer.settings
 
 import androidx.lifecycle.ViewModel
+import com.example.audioplayer.domain.CustomColors
 import com.example.audioplayer.domain.PresetTheme
 import com.example.audioplayer.domain.SettingsRepository
 import com.example.audioplayer.domain.ThemeMode
@@ -13,6 +14,10 @@ import kotlinx.coroutines.flow.StateFlow
 sealed interface SettingsAction {
     data class SelectPreset(val preset: PresetTheme) : SettingsAction
     data class SelectMode(val mode: ThemeMode) : SettingsAction
+
+    /** Goes back to the custom colors saved before. */
+    data object SelectCustom : SettingsAction
+    data class SaveCustom(val colors: CustomColors) : SettingsAction
 }
 
 /** The theme, for the whole app to draw with and for the settings page to change. */
@@ -30,6 +35,9 @@ class SettingsViewModel @Inject constructor(
                 is SettingsAction.SelectPreset ->
                     current.copy(preset = action.preset, useCustom = false)
                 is SettingsAction.SelectMode -> current.copy(mode = action.mode)
+                SettingsAction.SelectCustom -> current.copy(useCustom = current.custom != null)
+                is SettingsAction.SaveCustom ->
+                    current.copy(custom = action.colors, useCustom = true)
             },
         )
     }
