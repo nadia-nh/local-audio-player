@@ -90,6 +90,8 @@ erDiagram
 
 `PlaybackState` is held in memory and never stored: `trackId`, `title`, `isPlaying`, `isLooping`, `positionMs`, `durationMs`, `error`.
 
+`ThemeSettings` is kept in preferences, not the database: `preset`, `mode`, `custom` (accent and background) and `useCustom`.
+
 ## Main data flow: select a file and play it
 
 1. **Select.** The user taps Import, and the system picker returns a content URI.
@@ -131,7 +133,7 @@ erDiagram
   - Status: passed on the emulator. **The device checks below are still to run.**
 - [x] **14. Theme colors.** Full light and dark color sets for the presets (Purple, the default look, then Blue, Teal, Green, Orange, Red, Pink), and one from a custom accent and background. No new library.
   - Done when: contrast tests pass for every preset in light and dark, and for custom colors.
-- [ ] **15. Save and apply the theme.** Keep the choice in preferences, read before the first screen draws.
+- [x] **15. Save and apply the theme.** Keep the choice in preferences, read before the first screen draws.
   - Done when: it survives a force-close, and the default looks as it did.
 - [ ] **16. Settings page.** Gear icon on the library screen; preset circles and the Light, Dark or System switch.
   - Done when: a change applies at once and rotation keeps the page open.
