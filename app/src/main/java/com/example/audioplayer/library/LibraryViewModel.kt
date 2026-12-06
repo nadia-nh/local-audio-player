@@ -6,6 +6,7 @@ import com.example.audioplayer.domain.Category
 import com.example.audioplayer.domain.CategoryFilter
 import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.PlaybackController
+import com.example.audioplayer.domain.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,9 +31,17 @@ class LibraryViewModel @Inject constructor(
 
     private val openFolder = MutableStateFlow<OpenFolder?>(null)
 
+    private data class Content(
+        val filter: CategoryFilter,
+        val tracks: List<Track>,
+        val lastPlayed: Track?,
+    )
+
     // The filter travels with its tracks, so the screen never pairs one with the other's list.
+    // The last played track is read again whenever the library changes, which includes each
+    // saved position.
     private val content = filter.flatMapLatest { selected ->
-        library.observeTracks(selected).map { selected to it }
+        library.observeTracks(selected).map { Content(selected, it, library.getLastPlayed()) }
     }
 
     val uiState: StateFlow<LibraryUiState> = combine(
@@ -41,7 +50,7 @@ class LibraryViewModel @Inject constructor(
         player.state,
         editor,
         openFolder,
-    ) { categories, (selected, tracks), playback, editing, open ->
+    ) { categories, (selected, tracks, lastPlayed), playback, editing, open ->
         LibraryUiState(
             isLoading = false,
             categories = categories,
@@ -51,6 +60,9 @@ class LibraryViewModel @Inject constructor(
             openFolder = open,
             playback = playback,
             editor = editing,
+            continueTrack = lastPlayed.takeIf {
+                open == null && selected == CategoryFilter.All && playback.trackId == null
+            }?.takeIf { it.playedFraction > 0f },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
@@ -60,6 +72,7 @@ class LibraryViewModel @Inject constructor(
             is LibraryAction.OpenFolder -> open(action.key)
             LibraryAction.CloseFolder -> openFolder.value = null
             is LibraryAction.PlayTrack -> play(action.id)
+            LibraryAction.ContinueListening -> continueListening()
             // Importing runs here, so it carries on when the screen is rotated.
             is LibraryAction.Import -> viewModelScope.launch { library.import(action.uris) }
             is LibraryAction.ImportFolder -> viewModelScope.launch {
@@ -99,6 +112,15 @@ class LibraryViewModel @Inject constructor(
     private fun play(id: Long) {
         val queue = uiState.value.tracks
         val index = queue.indexOfFirst { it.id == id }
+        if (index >= 0) player.play(queue, index)
+    }
+
+    /** Plays the last track from where it was left, with the rest of its folder queued. */
+    private fun continueListening() {
+        val last = uiState.value.continueTrack ?: return
+        // On the home screen with no filter, the tracks are all of them.
+        val queue = uiState.value.tracks.filter { it.folder?.key == last.folder?.key }
+        val index = queue.indexOfFirst { it.id == last.id }
         if (index >= 0) player.play(queue, index)
     }
 

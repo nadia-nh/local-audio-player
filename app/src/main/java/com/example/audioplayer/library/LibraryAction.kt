@@ -9,6 +9,7 @@ sealed interface LibraryAction {
     data class OpenFolder(val key: String?) : LibraryAction
     data object CloseFolder : LibraryAction
     data class PlayTrack(val id: Long) : LibraryAction
+    data object ContinueListening : LibraryAction
     data class Import(val uris: List<String>) : LibraryAction
     data class ImportFolder(val treeUri: String) : LibraryAction
     data class CreateCategory(val name: String) : LibraryAction

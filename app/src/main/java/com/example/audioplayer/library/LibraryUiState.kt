@@ -22,6 +22,11 @@ data class LibraryUiState(
     val playback: PlaybackState = PlaybackState(),
     /** Set while a track's categories are being edited. */
     val editor: TrackEditor? = null,
+    /**
+     * The track to offer on the home screen: the last one played, if it was left part way and
+     * nothing is loaded. Null otherwise.
+     */
+    val continueTrack: Track? = null,
 )
 
 /** The folder whose tracks are shown. A null [key] means the tracks picked on their own. */
