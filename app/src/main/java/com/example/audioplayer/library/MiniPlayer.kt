@@ -1,5 +1,6 @@
 package com.example.audioplayer.library
 
+import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,33 +73,69 @@ fun MiniPlayer(
                 gapSize = 0.dp,
                 drawStopIndicator = {},
             )
+            val error = playback.error
+            val detail = if (error != null) {
+                stringResource(errorMessage(error), error)
+            } else {
+                "${formatTime(playback.positionMs)} / ${formatTime(playback.durationMs)}"
+            }
+            // Held low in landscape, where the height is scarce: one line, with the time beside
+            // the title.
+            val isLandscape =
+                LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
             Row(
-                modifier = Modifier.padding(start = 16.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+                modifier = Modifier.padding(
+                    start = 16.dp,
+                    end = 20.dp,
+                    top = if (isLandscape) 4.dp else 8.dp,
+                    bottom = if (isLandscape) 4.dp else 8.dp,
+                ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Artwork(
                     path = coverPath,
                     placeholder = Icons.Filled.MusicNote,
-                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)),
+                    modifier = Modifier
+                        .size(if (isLandscape) 40.dp else 48.dp)
+                        .clip(RoundedCornerShape(8.dp)),
                 )
-                Column(modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
-                    Text(
-                        text = playback.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    val error = playback.error
-                    Text(
-                        text = if (error != null) {
-                            stringResource(errorMessage(error), error)
-                        } else {
-                            "${formatTime(playback.positionMs)} / ${formatTime(playback.durationMs)}"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                if (isLandscape) {
+                    Row(
+                        modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = playback.title,
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = detail,
+                            modifier = Modifier.padding(start = 16.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else {
+                    Column(modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+                        Text(
+                            text = playback.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 IconButton(onClick = onTogglePlayPause) {
                     Icon(
