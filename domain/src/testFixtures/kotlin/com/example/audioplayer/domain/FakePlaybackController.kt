@@ -26,6 +26,7 @@ class FakePlaybackController : PlaybackController {
                 isLooping = it.isLooping,
                 positionMs = track.startPositionMs,
                 durationMs = track.durationMs,
+                speed = it.speed,
             )
         }
     }
@@ -36,7 +37,8 @@ class FakePlaybackController : PlaybackController {
 
     override fun stop() {
         queue = emptyList()
-        _state.value = PlaybackState() // the session ends, so looping resets too
+        // The session ends, so looping resets too. The speed is remembered.
+        _state.value = PlaybackState(speed = _state.value.speed)
     }
 
     override fun skipBack() = seekTo(state.value.positionMs - SKIP_MS)
@@ -49,6 +51,10 @@ class FakePlaybackController : PlaybackController {
 
     override fun toggleLoop() {
         _state.update { it.copy(isLooping = !it.isLooping) }
+    }
+
+    override fun setSpeed(speed: Float) {
+        _state.update { it.copy(speed = speed) }
     }
 
     private companion object {

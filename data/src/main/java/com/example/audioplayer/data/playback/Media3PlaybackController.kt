@@ -99,7 +99,7 @@ class Media3PlaybackController @Inject constructor(
                 clearMediaItems()
                 release()
             }
-            _state.value = PlaybackState()
+            _state.value = PlaybackState(speed = _state.value.speed)
         }
     }
 
@@ -108,6 +108,8 @@ class Media3PlaybackController @Inject constructor(
     override fun skipForward() = command { seekForward() }
 
     override fun seekTo(positionMs: Long) = command { seekTo(positionMs) }
+
+    override fun setSpeed(speed: Float) = command { setPlaybackSpeed(speed) }
 
     override fun toggleLoop() = command {
         repeatMode = if (repeatMode == Player.REPEAT_MODE_ONE) {
@@ -126,6 +128,7 @@ class Media3PlaybackController @Inject constructor(
             positionMs = player.currentPosition.coerceAtLeast(0),
             durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0,
             error = player.playerError?.errorCodeName,
+            speed = player.playbackParameters.speed,
         )
     }
 }

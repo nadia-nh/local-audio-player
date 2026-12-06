@@ -24,4 +24,7 @@ interface PlaybackController {
 
     /** Turns looping of the current track on or off. */
     fun toggleLoop()
+
+    /** Plays at [speed] times normal, with the pitch kept. Remembered for every track and run. */
+    fun setSpeed(speed: Float)
 }
