@@ -1,11 +1,13 @@
 package com.example.audioplayer.data.playback
 
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.example.audioplayer.domain.LibraryRepository
 import com.example.audioplayer.domain.Track
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -80,12 +82,28 @@ internal class PositionSaver(
 
     fun saveCurrent() = save(player.currentMediaItem, player.currentPosition)
 
+    private companion object {
+        const val TAG = "PositionSaver"
+    }
+
     private fun save(item: MediaItem?, positionMs: Long) {
         val id = item?.mediaId?.toLongOrNull() ?: return
         write { library.savePosition(id, positionMs) }
     }
 
+    // A write that fails, such as when storage is full, is skipped. The next one tries again, and
+    // playback goes on: an error here must not end the app, which may be playing with the screen off.
     private fun write(block: suspend () -> Unit) {
-        scope.launch { writes.withLock { block() } }
+        scope.launch {
+            writes.withLock {
+                try {
+                    block()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not save the playback position", e)
+                }
+            }
+        }
     }
 }
